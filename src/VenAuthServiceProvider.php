@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vendidit\Auth\Laravel;
+
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Psr7\HttpFactory;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Auth\UserProvider;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Psr\Log\LoggerInterface;
+use Vendidit\Auth\AuthClient;
+use Vendidit\Auth\Cache\NullRevocationCache;
+use Vendidit\Auth\Cache\PsrSimpleCacheRevocationCache;
+use Vendidit\Auth\Config;
+use Vendidit\Auth\Contracts\RevocationCache;
+use Vendidit\Auth\Http\HttpTransport;
+use Vendidit\Auth\Laravel\Middleware\Authenticate;
+use Vendidit\Auth\Laravel\Middleware\RefuseUnderImpersonation;
+use Vendidit\Auth\Laravel\Middleware\RequireApp;
+use Vendidit\Auth\Laravel\Middleware\RequireOrgContext;
+use Vendidit\Auth\Laravel\Middleware\RequirePermission;
+use Vendidit\Auth\Laravel\Middleware\RequireRole;
+use Vendidit\Auth\Sessions\InMemorySessionStore;
+use Vendidit\Auth\Tokens\JwtValidator;
+use Vendidit\Auth\Tokens\SystemClock;
+
+/**
+ * Registers everything the Laravel adapter exposes:
+ *
+ *   - The auth-php Config + AuthClient as container singletons.
+ *   - The "vendidit-jwt" Guard + "vendidit" UserProvider with Auth::extend / Auth::provider.
+ *   - Middleware aliases: vauth, vauth.role, vauth.permission, vauth.app,
+ *     vauth.org, vauth.no_imp.
+ *   - Blade directives: @vauth / @vguest / @vrole / @vperm / @vapp /
+ *     @vimpersonating.
+ *   - Publishable config (and scaffold routes when AUTH_SCAFFOLD_ROUTES=true).
+ */
+final class VenAuthServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__ . '/../config/vauth.php', 'vauth');
+
+        $this->app->singleton(Config::class, function ($app): Config {
+            $c = $app['config']->get('vauth');
+            return new Config(
+                baseUrl: (string) $c['base_url'],
+                apiPrefix: (string) $c['api_prefix'],
+                appCode: $c['app_code'] !== null ? (string) $c['app_code'] : null,
+                httpTimeoutSeconds: (int) $c['http_timeout_seconds'],
+                jwtAccessSecret: $c['jwt_access_secret'] !== null ? (string) $c['jwt_access_secret'] : null,
+                jwtAccessSecretPrevious: $c['jwt_access_secret_previous'] !== null ? (string) $c['jwt_access_secret_previous'] : null,
+                jwtIssuer: (string) $c['jwt_issuer'],
+                jwtAudience: (string) $c['jwt_audience'],
+                jwtLeewaySeconds: (int) $c['jwt_leeway_seconds'],
+                checkRevocation: (bool) $c['check_revocation'],
+                checkTokenVersion: (bool) $c['check_token_version'],
+                sessionMode: (string) $c['session_mode'],
+                cookieName: (string) $c['cookie_name'],
+                cookieDomain: $c['cookie_domain'] !== null ? (string) $c['cookie_domain'] : null,
+                cookieSecure: (bool) $c['cookie_secure'],
+                cookieSameSite: (string) $c['cookie_same_site'],
+                csrfHeaderName: (string) $c['csrf_header_name'],
+                refreshLockTtlSeconds: (int) $c['refresh_lock_ttl_seconds'],
+                ssoCallbackUrl: $c['sso_callback_url'] !== null ? (string) $c['sso_callback_url'] : null,
+                ssoPkceEnabled: (bool) $c['sso_pkce_enabled'],
+                enabled: (bool) $c['enabled'],
+            );
+        });
+
+        $this->app->singleton(RevocationCache::class, function ($app): RevocationCache {
+            $config = $app[Config::class];
+            if (!$config->checkRevocation && !$config->checkTokenVersion) {
+                return new NullRevocationCache();
+            }
+            try {
+                $store = $app['config']->get('vauth.cache_store') ?: null;
+                $repo = Cache::store($store);
+                return new PsrSimpleCacheRevocationCache(new LaravelCacheBridge($repo));
+            } catch (\Throwable) {
+                return new NullRevocationCache();
+            }
+        });
+
+        $this->app->singleton(AuthClient::class, function ($app): AuthClient {
+            /** @var Config $config */
+            $config = $app[Config::class];
+
+            $logger = $app->bound(LoggerInterface::class)
+                ? $app->make(LoggerInterface::class)
+                : new \Psr\Log\NullLogger();
+
+            $httpFactory = new HttpFactory();
+            $guzzle = new GuzzleClient([
+                'timeout' => $config->httpTimeoutSeconds,
+                'http_errors' => false,
+            ]);
+            $transport = new HttpTransport(
+                config: $config,
+                http: $guzzle,
+                requestFactory: $httpFactory,
+                streamFactory: $httpFactory,
+                logger: $logger,
+            );
+
+            $validator = new JwtValidator(
+                accessSecret: $config->jwtAccessSecret ?? '',
+                accessSecretPrevious: $config->jwtAccessSecretPrevious,
+                issuer: $config->jwtIssuer,
+                audience: $config->jwtAudience,
+                leewaySeconds: $config->jwtLeewaySeconds,
+                cache: $app->make(RevocationCache::class),
+                checkRevocation: $config->checkRevocation,
+                checkTokenVersion: $config->checkTokenVersion,
+            );
+
+            return new AuthClient(
+                config: $config,
+                transport: $transport,
+                validator: $validator,
+                session: $app->bound(\Vendidit\Auth\Contracts\SessionStore::class)
+                    ? $app->make(\Vendidit\Auth\Contracts\SessionStore::class)
+                    : new InMemorySessionStore(),
+                clock: new SystemClock(),
+                logger: $logger,
+            );
+        });
+    }
+
+    public function boot(): void
+    {
+        $this->publishes([
+            __DIR__ . '/../config/vauth.php' => $this->app->configPath('vauth.php'),
+        ], 'vauth-config');
+
+        // Guard + UserProvider
+        Auth::extend('vendidit-jwt', function ($app, $name, array $config) {
+            /** @var UserProvider $provider */
+            $provider = Auth::createUserProvider($config['provider'] ?? null);
+            return new VenJwtGuard(
+                $app->make(AuthClient::class),
+                $provider,
+                $app->make(Request::class),
+            );
+        });
+
+        Auth::provider('vendidit', function ($app, array $config): UserProvider {
+            $model = $config['model'] ?? null;
+            return new VenUserProvider($model);
+        });
+
+        // Middleware aliases
+        $router = $this->app['router'];
+        $router->aliasMiddleware('vauth', Authenticate::class);
+        $router->aliasMiddleware('vauth.role', RequireRole::class);
+        $router->aliasMiddleware('vauth.permission', RequirePermission::class);
+        $router->aliasMiddleware('vauth.app', RequireApp::class);
+        $router->aliasMiddleware('vauth.org', RequireOrgContext::class);
+        $router->aliasMiddleware('vauth.no_imp', RefuseUnderImpersonation::class);
+
+        $this->registerBladeDirectives();
+
+        if ($this->app['config']->get('vauth.scaffold_routes', false)) {
+            $routesFile = __DIR__ . '/../routes/scaffold.php';
+            if (file_exists($routesFile)) {
+                Route::middleware('web')->group($routesFile);
+            }
+        }
+    }
+
+    private function registerBladeDirectives(): void
+    {
+        Blade::if('vauth', function () {
+            return app(AuthClient::class)->isAuthenticated();
+        });
+        Blade::if('vguest', function () {
+            return !app(AuthClient::class)->isAuthenticated();
+        });
+        Blade::if('vrole', function (string ...$codes) {
+            $user = app(AuthClient::class)->currentUser();
+            return $user !== null && $user->hasAnyRole(...$codes);
+        });
+        Blade::if('vperm', function (string $code) {
+            $user = app(AuthClient::class)->currentUser();
+            return $user !== null && $user->hasPermission($code);
+        });
+        Blade::if('vapp', function (string $code) {
+            $user = app(AuthClient::class)->currentUser();
+            return $user !== null && $user->appCode === $code;
+        });
+        Blade::if('vimpersonating', function () {
+            $user = app(AuthClient::class)->currentUser();
+            return $user !== null && $user->isImpersonating();
+        });
+    }
+}

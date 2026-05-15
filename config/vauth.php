@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Connection
+    |--------------------------------------------------------------------------
+    */
+    'base_url'                  => env('AUTH_SERVER_URL', 'http://localhost:8080'),
+    'api_prefix'                => env('AUTH_SERVER_API_PREFIX', '/api/v1'),
+    'app_code'                  => env('AUTH_APP_CODE'),
+    'http_timeout_seconds'      => (int) env('AUTH_HTTP_TIMEOUT', 10),
+
+    /*
+    |--------------------------------------------------------------------------
+    | JWT (local validation)
+    |--------------------------------------------------------------------------
+    | Shared with the Go auth-server. The previous slot supports zero-downtime
+    | secret rotation per auth-server/CLAUDE.md gotcha #3.
+    */
+    'jwt_access_secret'         => env('JWT_ACCESS_SECRET'),
+    'jwt_access_secret_previous'=> env('JWT_ACCESS_SECRET_PREVIOUS'),
+    'jwt_issuer'                => env('JWT_ISSUER',   'ven-auth'),
+    'jwt_audience'              => env('JWT_AUDIENCE', 'ven-platform'),
+    'jwt_leeway_seconds'        => 30,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Revocation gate
+    |--------------------------------------------------------------------------
+    | When enabled, the package reads `auth:blacklist:{jti}` and
+    | `auth:user_tv:{user_id}` (keys owned by the Go server) on every validate
+    | so logout-all + per-token revocation propagate within the cache TTL.
+    | Fails open when the cache store is unreachable.
+    */
+    'check_revocation'          => (bool) env('AUTH_CHECK_REVOCATION', true),
+    'check_token_version'       => (bool) env('AUTH_CHECK_TOKEN_VERSION', true),
+    'cache_store'               => env('AUTH_CACHE_STORE'), // null → default cache
+
+    /*
+    |--------------------------------------------------------------------------
+    | Session / cookie mode
+    |--------------------------------------------------------------------------
+    */
+    'session_mode'              => env('AUTH_SESSION_MODE', 'bearer'), // bearer|cookie
+    'cookie_name'               => env('AUTH_COOKIE_NAME', 'vauth_session'),
+    'cookie_domain'             => env('AUTH_COOKIE_DOMAIN'),
+    'cookie_secure'             => (bool) env('AUTH_COOKIE_SECURE', true),
+    'cookie_same_site'          => env('AUTH_COOKIE_SAME_SITE', 'Lax'),
+    'csrf_header_name'          => env('AUTH_CSRF_HEADER', 'X-CSRF-Token'),
+    'refresh_lock_ttl_seconds'  => (int) env('AUTH_REFRESH_LOCK_TTL', 10),
+
+    /*
+    |--------------------------------------------------------------------------
+    | SSO
+    |--------------------------------------------------------------------------
+    */
+    'sso_callback_url'          => env('AUTH_SSO_CALLBACK_URL'),
+    'sso_pkce_enabled'          => (bool) env('AUTH_SSO_PKCE_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scaffold routes
+    |--------------------------------------------------------------------------
+    | Off by default — apps usually already have /login forms. Setting this
+    | true makes the service provider load routes/vauth.php on boot.
+    */
+    'scaffold_routes'           => (bool) env('AUTH_SCAFFOLD_ROUTES', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Master switch
+    |--------------------------------------------------------------------------
+    | Set false to put the package in offline mode — flow methods throw
+    | OfflineModeException, read-state methods return null/false.
+    */
+    'enabled'                   => (bool) env('AUTH_ENABLED', true),
+
+];
