@@ -1,13 +1,13 @@
-# vendidit/auth-client-laravel
+# vendidit/auth-server-laravel
 
 Laravel adapter for the [Vendidit auth-server][auth-server]. Plugs the platform's identity service into Laravel's Auth manager: a custom Guard that verifies JWTs locally, role/permission/app middleware, a `VenAuth` Facade, Blade directives, and a `HasVenAuth` trait you drop onto your existing `User` model.
 
-Use this when you're building a Laravel app and need to authenticate against the Vendidit platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in [`vendidit/auth-client-php`](../auth-client-php), which this package depends on.
+Use this when you're building a Laravel app and need to authenticate against the Vendidit platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in [`vendidit/auth-server-php`](../auth-server-php), which this package depends on.
 
 ## Install
 
 ```bash
-composer require vendidit/auth-client-laravel
+composer require vendidit/auth-server-laravel
 php artisan vendor:publish --tag=vauth-config
 ```
 
