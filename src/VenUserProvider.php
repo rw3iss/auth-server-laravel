@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel;
+namespace Vendidit\AuthServer\Laravel;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;

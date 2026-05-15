@@ -38,7 +38,7 @@ AUTH_APP_CODE=marketplace-buyer
 Drop the `HasVenAuth` trait on `App\Models\User` (Pattern B):
 
 ```php
-use Vendidit\Auth\Laravel\Concerns\HasVenAuth;
+use Vendidit\AuthServer\Laravel\Concerns\HasVenAuth;
 
 class User extends Authenticatable {
     use HasVenAuth;
@@ -64,7 +64,7 @@ Route::middleware('vauth')->group(function () {
 });
 
 // Anywhere — login via the Facade. Persists tokens via the SessionStore.
-use Vendidit\Auth\Laravel\Facades\VenAuth;
+use Vendidit\AuthServer\Laravel\Facades\VenAuth;
 
 $resp = VenAuth::login($email, $password, ['rememberMe' => true]);
 if ($resp->requiresTwoFactor) {
@@ -156,7 +156,7 @@ Set `'users' => ['driver' => 'vendidit']` (no `model` key). The Guard hands you 
 
 ### Custom session storage
 
-Bind a `Vendidit\Auth\Contracts\SessionStore` implementation in your `AppServiceProvider` to override the default in-memory store with cookies / PHP sessions / Redis.
+Bind a `Vendidit\AuthServer\Contracts\SessionStore` implementation in your `AppServiceProvider` to override the default in-memory store with cookies / PHP sessions / Redis.
 
 ### Redis revocation
 

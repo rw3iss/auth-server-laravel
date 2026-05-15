@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel;
+namespace Vendidit\AuthServer\Laravel;
 
 use DateInterval;
 use Illuminate\Contracts\Cache\Repository;
@@ -10,7 +10,7 @@ use Psr\SimpleCache\CacheInterface;
 
 /**
  * Thin PSR-16 adapter over Illuminate\Contracts\Cache\Repository so
- * Vendidit\Auth\Cache\PsrSimpleCacheRevocationCache can read the same
+ * Vendidit\AuthServer\Cache\PsrSimpleCacheRevocationCache can read the same
  * Redis instance the Laravel app is already using.
  *
  * We only implement the methods auth-php needs (has, get); writes route

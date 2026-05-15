@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel\Tests\Feature;
+namespace Vendidit\AuthServer\Laravel\Tests\Feature;
 
 use Firebase\JWT\JWT;
 use Orchestra\Testbench\TestCase as Orchestra;
-use Vendidit\Auth\AuthClient;
-use Vendidit\Auth\Cache\NullRevocationCache;
-use Vendidit\Auth\Config;
-use Vendidit\Auth\Contracts\RevocationCache;
-use Vendidit\Auth\Http\InMemoryTransport;
-use Vendidit\Auth\Laravel\VenAuthServiceProvider;
-use Vendidit\Auth\Sessions\InMemorySessionStore;
-use Vendidit\Auth\Tokens\JwtValidator;
-use Vendidit\Auth\Tokens\SystemClock;
+use Vendidit\AuthServer\AuthClient;
+use Vendidit\AuthServer\Cache\NullRevocationCache;
+use Vendidit\AuthServer\Config;
+use Vendidit\AuthServer\Contracts\RevocationCache;
+use Vendidit\AuthServer\Http\InMemoryTransport;
+use Vendidit\AuthServer\Laravel\VenAuthServiceProvider;
+use Vendidit\AuthServer\Sessions\InMemorySessionStore;
+use Vendidit\AuthServer\Tokens\JwtValidator;
+use Vendidit\AuthServer\Tokens\SystemClock;
 
 abstract class TestCase extends Orchestra
 {

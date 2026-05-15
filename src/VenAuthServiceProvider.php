@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel;
+namespace Vendidit\AuthServer\Laravel;
 
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Psr7\HttpFactory;
@@ -16,21 +16,21 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
-use Vendidit\Auth\AuthClient;
-use Vendidit\Auth\Cache\NullRevocationCache;
-use Vendidit\Auth\Cache\PsrSimpleCacheRevocationCache;
-use Vendidit\Auth\Config;
-use Vendidit\Auth\Contracts\RevocationCache;
-use Vendidit\Auth\Http\HttpTransport;
-use Vendidit\Auth\Laravel\Middleware\Authenticate;
-use Vendidit\Auth\Laravel\Middleware\RefuseUnderImpersonation;
-use Vendidit\Auth\Laravel\Middleware\RequireApp;
-use Vendidit\Auth\Laravel\Middleware\RequireOrgContext;
-use Vendidit\Auth\Laravel\Middleware\RequirePermission;
-use Vendidit\Auth\Laravel\Middleware\RequireRole;
-use Vendidit\Auth\Sessions\InMemorySessionStore;
-use Vendidit\Auth\Tokens\JwtValidator;
-use Vendidit\Auth\Tokens\SystemClock;
+use Vendidit\AuthServer\AuthClient;
+use Vendidit\AuthServer\Cache\NullRevocationCache;
+use Vendidit\AuthServer\Cache\PsrSimpleCacheRevocationCache;
+use Vendidit\AuthServer\Config;
+use Vendidit\AuthServer\Contracts\RevocationCache;
+use Vendidit\AuthServer\Http\HttpTransport;
+use Vendidit\AuthServer\Laravel\Middleware\Authenticate;
+use Vendidit\AuthServer\Laravel\Middleware\RefuseUnderImpersonation;
+use Vendidit\AuthServer\Laravel\Middleware\RequireApp;
+use Vendidit\AuthServer\Laravel\Middleware\RequireOrgContext;
+use Vendidit\AuthServer\Laravel\Middleware\RequirePermission;
+use Vendidit\AuthServer\Laravel\Middleware\RequireRole;
+use Vendidit\AuthServer\Sessions\InMemorySessionStore;
+use Vendidit\AuthServer\Tokens\JwtValidator;
+use Vendidit\AuthServer\Tokens\SystemClock;
 
 /**
  * Registers everything the Laravel adapter exposes:
@@ -126,8 +126,8 @@ final class VenAuthServiceProvider extends ServiceProvider
                 config: $config,
                 transport: $transport,
                 validator: $validator,
-                session: $app->bound(\Vendidit\Auth\Contracts\SessionStore::class)
-                    ? $app->make(\Vendidit\Auth\Contracts\SessionStore::class)
+                session: $app->bound(\Vendidit\AuthServer\Contracts\SessionStore::class)
+                    ? $app->make(\Vendidit\AuthServer\Contracts\SessionStore::class)
                     : new InMemorySessionStore(),
                 clock: new SystemClock(),
                 logger: $logger,

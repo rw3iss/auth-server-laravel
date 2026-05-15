@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel\Middleware;
+namespace Vendidit\AuthServer\Laravel\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Vendidit\Auth\AuthClient;
-use Vendidit\Auth\Domain\UserPrincipal;
+use Vendidit\AuthServer\AuthClient;
+use Vendidit\AuthServer\Domain\UserPrincipal;
 
 /**
  * `vauth.org:{orgId}` (or `vauth.org` with the route param named `orgId`)

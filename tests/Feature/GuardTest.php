@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel\Tests\Feature;
+namespace Vendidit\AuthServer\Laravel\Tests\Feature;
 
 use Illuminate\Support\Facades\Route;
-use Vendidit\Auth\Laravel\VenAuthUser;
+use Vendidit\AuthServer\Laravel\VenAuthUser;
 
 final class GuardTest extends TestCase
 {

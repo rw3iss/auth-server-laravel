@@ -19,15 +19,15 @@
         "orchestra/testbench": "^8.0|^9.0|^10.0"
     },
     "autoload": {
-        "psr-4": { "Vendidit\\Auth\\Laravel\\": "src/" }
+        "psr-4": { "Vendidit\\AuthServer\\Laravel\\": "src/" }
     },
     "autoload-dev": {
-        "psr-4": { "Vendidit\\Auth\\Laravel\\Tests\\": "tests/" }
+        "psr-4": { "Vendidit\\AuthServer\\Laravel\\Tests\\": "tests/" }
     },
     "extra": {
         "laravel": {
-            "providers": ["Vendidit\\Auth\\Laravel\\VenAuthServiceProvider"],
-            "aliases": { "VenAuth": "Vendidit\\Auth\\Laravel\\Facades\\VenAuth" }
+            "providers": ["Vendidit\\AuthServer\\Laravel\\VenAuthServiceProvider"],
+            "aliases": { "VenAuth": "Vendidit\\AuthServer\\Laravel\\Facades\\VenAuth" }
         }
     },
     "repositories": [

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\Auth\Laravel;
+namespace Vendidit\AuthServer\Laravel;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Support\Arrayable;
-use Vendidit\Auth\Domain\UserPrincipal;
+use Vendidit\AuthServer\Domain\UserPrincipal;
 
 /**
  * In-memory Authenticatable backed by a UserPrincipal. Returned by
