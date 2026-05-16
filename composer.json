@@ -1,5 +1,6 @@
 {
     "name": "vendidit/auth-server-laravel",
+    "version": "0.2.0",
     "description": "Laravel adapter for the Vendidit auth platform. Guard, middleware, facade, Blade directives — all wired against vendidit/auth-server-php.",
     "type": "library",
     "license": "MIT",
