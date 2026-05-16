@@ -85,7 +85,21 @@ final class VenAuthServiceProvider extends ServiceProvider
                 $store = $app['config']->get('vauth.cache_store') ?: null;
                 $repo = Cache::store($store);
                 return new PsrSimpleCacheRevocationCache(new LaravelCacheBridge($repo));
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                // Falling back to NullRevocationCache means revocation
+                // checks pass open. Surface why — a typo in the
+                // configured cache store, missing driver, or a perms
+                // issue can otherwise be invisible in dev.
+                try {
+                    $app->make('log')->warning(
+                        'vauth: revocation cache init failed, falling back to NullRevocationCache',
+                        ['error' => $e->getMessage()],
+                    );
+                } catch (\Throwable) {
+                    // If even the logger isn't bootable yet, swallow —
+                    // there's nowhere safe to surface this. The fallback
+                    // is still installed, so app startup continues.
+                }
                 return new NullRevocationCache();
             }
         });
