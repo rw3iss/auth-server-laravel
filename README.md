@@ -1,8 +1,8 @@
 # vendidit/auth-server-laravel
 
-Laravel adapter for the [Vendidit auth-server][auth-server]. Plugs the platform's identity service into Laravel's Auth manager: a custom Guard that verifies JWTs locally, role/permission/app middleware, a `VenAuth` Facade, Blade directives, and a `HasVenAuth` trait you drop onto your existing `User` model.
+Laravel adapter for the [Vendidit auth-server][auth-server]. Wraps the framework-agnostic core ([`vendidit/auth-server-php`](../auth-server-php)) in a custom Guard that verifies JWTs locally, role/permission/app middleware, a `VenAuth` Facade, Blade directives, and a `HasVenAuth` trait you drop onto your existing `User` model.
 
-Use this when you're building a Laravel app and need to authenticate against the Vendidit platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in [`vendidit/auth-server-php`](../auth-server-php), which this package depends on.
+Use this when you're building a Laravel app and need to authenticate against the Vendidit platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in `auth-server-php`, which this package depends on.
 
 ## Install
 
@@ -45,8 +45,6 @@ class User extends Authenticatable {
 }
 ```
 
-That's the whole setup. Your existing schema doesn't change — the user's `id` matches the JWT's `uid` claim. Roles + permissions come from the token, not the DB.
-
 ## Use
 
 The 80% case in <30 lines.
@@ -79,7 +77,10 @@ $user->hasPermission('orders:read');
 $user->orgId();
 ```
 
-## Middleware reference
+<details>
+<summary><strong>Full API surface</strong></summary>
+
+### Middleware reference
 
 | Alias | Effect |
 |---|---|
@@ -96,7 +97,7 @@ Error envelope matches the auth-server's `WriteAPIError` shape:
 { "code": "FORBIDDEN", "message": "missing permission orders:create", "details": {"required": "orders:create"} }
 ```
 
-## Blade directives
+### Blade directives
 
 ```blade
 @vauth
@@ -115,8 +116,24 @@ Error envelope matches the auth-server's `WriteAPIError` shape:
 @endvimpersonating
 ```
 
+### Facade
+
+```php
+use Vendidit\AuthServer\Laravel\Facades\VenAuth;
+
+VenAuth::validateBearer($header);
+VenAuth::login($email, $password, $opts);
+VenAuth::refresh();
+VenAuth::logout();
+VenAuth::me();
+VenAuth::flows()->requestPasswordReset($email);
+// ... every method on the underlying AuthClient + Flows.
+```
+
+</details>
+
 <details>
-<summary>Advanced configuration</summary>
+<summary><strong>Advanced configuration</strong></summary>
 
 Every config value with its default. Override via env vars or by publishing `config/vauth.php` and editing directly.
 
@@ -148,7 +165,7 @@ Every config value with its default. Override via env vars or by publishing `con
 
 ### Secret rotation
 
-`JWT_ACCESS_SECRET_PREVIOUS` is the rotation slot. Validators try the active secret first and fall back to the previous **only on signature mismatch** — exp/aud/iss errors never re-attempt. Clear the previous slot once max token lifetime (7d, or 30d with `remember_me`) has elapsed. Matches `auth-server/internal/auth/jwt/service.go:parseWithRotation`.
+`JWT_ACCESS_SECRET_PREVIOUS` is the rotation slot. Validators try the active secret first and fall back to the previous **only on signature mismatch** — exp/aud/iss errors never re-attempt. Clear the previous slot once max token lifetime has elapsed.
 
 ### Stateless mode (no Eloquent model)
 
@@ -165,7 +182,18 @@ Set `AUTH_CACHE_STORE=redis` to wire the package's hot-path revocation lookups t
 </details>
 
 <details>
-<summary>Architecture &amp; internals</summary>
+<summary><strong>Architecture &amp; internals</strong></summary>
+
+### Layering
+
+```
+vendidit/auth-server-laravel       this package — Guard / middleware / Facade / Blade
+        ↓
+vendidit/auth-server-php           framework-agnostic core — AuthClient, Flows,
+                                   JwtValidator, HttpTransport, exception hierarchy
+        ↓
+vendidit/auth-server (Go)          the identity service (HTTP / Postgres / Redis)
+```
 
 ### Request flow
 
@@ -185,25 +213,38 @@ Laravel's `auth()->user()` returns an `Authenticatable` — could be your Eloque
 
 ### Refresh + retry
 
-`VenAuth::authenticatedRequest()` issues an auth-server-side call (e.g. `/auth/me`) with the current access token; on 401 it does one refresh + one retry. Use it for any call to the auth-server outside the Guard hot path.
+`VenAuth::authenticatedRequest()` issues an auth-server-side call (e.g. `/auth/me`) with the current access token; on 401 it does one refresh + one retry.
 
 ### CSRF + cookie mode
 
-When `session_mode=cookie`, the package writes two HttpOnly cookies (`vauth_session` for the refresh, `vauth_session_access` for the access token). State-changing requests must carry the `X-CSRF-Token` header matching the per-session token. Laravel's `VerifyCsrfToken` middleware continues to work alongside.
+When `session_mode=cookie`, the package writes two HttpOnly cookies (`vauth_session` for the refresh, `vauth_session_access` for the access token). State-changing requests must carry the `X-CSRF-Token` header matching the per-session token.
 
 ### Refresh rotation mutex
 
 In multi-replica / multi-tab setups, concurrent refreshes against the same refresh token trip the auth-server's family-reuse detector. The package uses a Redis SETNX lock on `vauth:refresh_lock:{user_id}` so only one replica rotates while the others wait briefly for the winner's tokens.
 
+### Symmetry with the NestJS adapter
+
+[`@vendidit/auth-server-nest`](../auth-server-nest) is the mirror-image adapter for TypeScript. Same architecture (thin glue over a vanilla core), same concepts (guards / middleware / decorators). See the NestJS README for the language-mirror reference.
+
 </details>
 
-## Testing
+<details>
+<summary><strong>Testing the integration</strong></summary>
 
 ```bash
 composer install
 vendor/bin/phpunit
 ```
 
-Feature tests use `orchestra/testbench` and cover Guard token resolution, all five middleware variants, system_admin bypass, the Facade login path, and the Pattern A `VenAuthUser` shape.
+Feature tests use `orchestra/testbench` and cover Guard token resolution, all middleware variants, system_admin bypass, the Facade login path, and the Pattern A `VenAuthUser` shape.
+
+</details>
+
+## See also
+
+- [`vendidit/auth-server-php`](../auth-server-php) — the framework-agnostic core this package wraps.
+- [`@vendidit/auth-server`][auth-server] — the Go identity service.
+- [`@vendidit/auth-server-nest`](../auth-server-nest) — the equivalent TypeScript adapter.
 
 [auth-server]: https://github.com/Vendidit/auth-server
