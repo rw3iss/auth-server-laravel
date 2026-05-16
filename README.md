@@ -1,5 +1,7 @@
 # vendidit/auth-server-laravel
 
+📚 **Full documentation**: [docs.auth.vendidit.com](https://docs.auth.vendidit.com/auth-server-laravel/overview/)
+
 Laravel adapter for the [Vendidit auth-server][auth-server]. Wraps the framework-agnostic core ([`vendidit/auth-server-php`](../auth-server-php)) in a custom Guard that verifies JWTs locally, role/permission/app middleware, a `VenAuth` Facade, Blade directives, and a `HasVenAuth` trait you drop onto your existing `User` model.
 
 Use this when you're building a Laravel app and need to authenticate against the Vendidit platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in `auth-server-php`, which this package depends on.
