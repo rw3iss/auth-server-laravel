@@ -243,6 +243,20 @@ Feature tests use `orchestra/testbench` and cover Guard token resolution, all mi
 
 </details>
 
+## SSO bridge (Filament / session apps)
+
+Session-based stacks (Filament panels, classic Blade) keep their own
+Eloquent user + Laravel session while federating authentication to the
+auth-server — the bridge hydrates a local **shadow user** keyed to the
+core user id (`ven_user_id`) and logs it into a normal session guard.
+Password logins post to `SessionBridge::loginWithPassword()`; social
+logins ride `GET /auth/vendidit/{provider}/redirect` →
+`/auth/vendidit/callback` (PKCE end-to-end). Opt in with
+`AUTH_BRIDGE_ENABLED=true` + a `ven_user_id` column.
+
+Full guide — setup, Filament login-page override, multi-user-type
+apps, custom resolvers: **[docs/SSO_BRIDGE.md](./docs/SSO_BRIDGE.md)**.
+
 ## See also
 
 - [`vendidit/auth-server-php`](../auth-server-php) — the framework-agnostic core this package wraps.

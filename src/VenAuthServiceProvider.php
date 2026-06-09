@@ -104,6 +104,65 @@ final class VenAuthServiceProvider extends ServiceProvider
             }
         });
 
+        // SSO bridge (docs/SSO_BRIDGE.md). Bindings are registered
+        // unconditionally (they're lazy — never resolved unless the
+        // bridge is used); the `bridge.enabled` config is consulted at
+        // RESOLUTION time, when the app's config is final. Only route
+        // mounting (boot) is hard-gated on the flag.
+        //
+        // When enabled, the php package's SessionStore is backed by
+        // Laravel's session so PKCE verifiers + the auth-server token
+        // pair survive the social-login redirect round-trip — and the
+        // SessionBridge can establish ordinary session-guard logins
+        // from federated identities (Filament-compatible).
+        $this->app->singleton(
+            \Vendidit\AuthServer\Contracts\SessionStore::class,
+            function ($app): \Vendidit\AuthServer\Contracts\SessionStore {
+                if ((bool) $app['config']->get('vauth.bridge.enabled', false)) {
+                    return new \Vendidit\AuthServer\Laravel\Bridge\LaravelSessionStore($app['session.store']);
+                }
+                // Bearer-API mode: preserve the pre-bridge behavior
+                // (per-request in-memory store; no session dependency).
+                return new InMemorySessionStore();
+            },
+        );
+
+        $this->app->singleton(
+            \Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser::class,
+            function ($app): \Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser {
+                $b = (array) $app['config']->get('vauth.bridge', []);
+                if (!empty($b['resolver'])) {
+                    return $app->make((string) $b['resolver']);
+                }
+                return new \Vendidit\AuthServer\Laravel\Bridge\EmailShadowUserResolver(
+                    model: (string) ($b['user_model'] ?? 'App\\Models\\User'),
+                    idColumn: (string) ($b['id_column'] ?? 'ven_user_id'),
+                    emailColumn: (string) ($b['email_column'] ?? 'email'),
+                    nameColumn: isset($b['name_column']) && $b['name_column'] !== null ? (string) $b['name_column'] : null,
+                    createMissing: (bool) ($b['create_missing'] ?? true),
+                    setRandomPassword: (bool) ($b['set_random_password'] ?? true),
+                );
+            },
+        );
+
+        $this->app->singleton(
+            \Vendidit\AuthServer\Laravel\Bridge\SessionBridge::class,
+            function ($app): \Vendidit\AuthServer\Laravel\Bridge\SessionBridge {
+                $b = (array) $app['config']->get('vauth.bridge', []);
+                return new \Vendidit\AuthServer\Laravel\Bridge\SessionBridge(
+                    client: $app->make(AuthClient::class),
+                    resolver: $app->make(\Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser::class),
+                    auth: $app->make(AuthFactory::class),
+                    session: $app['session.store'],
+                    options: [
+                        'guard' => $b['guard'] ?? null,
+                        'remember' => (bool) ($b['remember'] ?? true),
+                        'redirect_after_login' => (string) ($b['redirect_after_login'] ?? '/'),
+                    ],
+                );
+            },
+        );
+
         $this->app->singleton(AuthClient::class, function ($app): AuthClient {
             /** @var Config $config */
             $config = $app[Config::class];
@@ -187,6 +246,15 @@ final class VenAuthServiceProvider extends ServiceProvider
             if (file_exists($routesFile)) {
                 Route::middleware('web')->group($routesFile);
             }
+        }
+
+        // SSO-bridge routes (redirect/callback/logout) — only when the
+        // bridge is enabled. Mounted under `web` so the Laravel session
+        // (PKCE state + the established login) is available.
+        if ($this->app['config']->get('vauth.bridge.enabled', false)) {
+            Route::middleware('web')
+                ->prefix((string) $this->app['config']->get('vauth.bridge.route_prefix', 'auth/vendidit'))
+                ->group(__DIR__ . '/../routes/bridge.php');
         }
     }
 

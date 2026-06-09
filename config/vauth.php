@@ -72,6 +72,45 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | SSO bridge (session federation for Filament / Blade apps)
+    |--------------------------------------------------------------------------
+    | Lets a session-based app federate authentication to the auth-server
+    | while keeping its own Eloquent user + Laravel session. The bridge
+    | hydrates a local "shadow user" keyed to the core user id and logs it
+    | into a normal session guard. See docs/SSO_BRIDGE.md.
+    |
+    | Off by default — pure-token APIs (the vendidit-jwt guard) don't
+    | need any of this.
+    */
+    'bridge' => [
+        'enabled'              => (bool) env('AUTH_BRIDGE_ENABLED', false),
+
+        // Session guard to log the shadow user into. null = the app's
+        // default guard. Apps with multiple user types (e.g. staff vs
+        // customers) mount one bridge per guard — see docs.
+        'guard'                => env('AUTH_BRIDGE_GUARD'),
+
+        // Shadow-user resolution. Defaults to EmailShadowUserResolver
+        // against `user_model`; point `resolver` at your own
+        // ResolvesShadowUser implementation for role mapping / multiple
+        // user types.
+        'user_model'           => env('AUTH_BRIDGE_USER_MODEL', 'App\\Models\\User'),
+        'resolver'             => null,
+        'id_column'            => env('AUTH_BRIDGE_ID_COLUMN', 'ven_user_id'),
+        'email_column'         => 'email',
+        'name_column'          => 'name',          // null = don't touch a name column
+        'create_missing'       => (bool) env('AUTH_BRIDGE_CREATE_MISSING', true),
+        'set_random_password'  => true,            // satisfy NOT NULL password schemas
+
+        // Routing.
+        'route_prefix'         => env('AUTH_BRIDGE_ROUTE_PREFIX', 'auth/vendidit'),
+        'redirect_after_login' => env('AUTH_BRIDGE_REDIRECT', '/'),
+        'redirect_on_failure'  => env('AUTH_BRIDGE_REDIRECT_FAILURE', '/login'),
+        'remember'             => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Master switch
     |--------------------------------------------------------------------------
     | Set false to put the package in offline mode — flow methods throw
