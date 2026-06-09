@@ -257,6 +257,18 @@ logins ride `GET /auth/vendidit/{provider}/redirect` →
 Full guide — setup, Filament login-page override, multi-user-type
 apps, custom resolvers: **[docs/SSO_BRIDGE.md](./docs/SSO_BRIDGE.md)**.
 
+## Service-to-service (m2m)
+
+Outbound machine tokens (`VenService::token()` /
+`Http::withVenServiceToken()`) minted via the auth-server's
+client_credentials grant and cached until expiry; inbound
+machine-only routes via `->middleware('vauth.service_only:gsku:publish')`
+(rejects user tokens, enforces scopes, exposes the `ServicePrincipal`
+as the `ven_service` request attribute). Configure
+`AUTH_M2M_CLIENT_ID` / `AUTH_M2M_CLIENT_SECRET`.
+
+Full guide: **[docs/SERVICE_TOKENS.md](./docs/SERVICE_TOKENS.md)**.
+
 ## See also
 
 - [`vendidit/auth-server-php`](../auth-server-php) — the framework-agnostic core this package wraps.

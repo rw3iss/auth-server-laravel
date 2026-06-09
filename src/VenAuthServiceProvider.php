@@ -163,6 +163,26 @@ final class VenAuthServiceProvider extends ServiceProvider
             },
         );
 
+        // Service-to-service: outbound m2m token minting + caching
+        // (docs/SERVICE_TOKENS.md). Lazy — only resolved when an app
+        // actually calls VenService::token() / the Http macro.
+        $this->app->singleton(
+            \Vendidit\AuthServer\Laravel\Service\ServiceTokenManager::class,
+            function ($app): \Vendidit\AuthServer\Laravel\Service\ServiceTokenManager {
+                $s = (array) $app['config']->get('vauth.service', []);
+                $scopesRaw = (string) ($s['m2m_scopes'] ?? '');
+                $scopes = array_values(array_filter(preg_split('/[\s,]+/', $scopesRaw) ?: []));
+                return new \Vendidit\AuthServer\Laravel\Service\ServiceTokenManager(
+                    client: $app->make(AuthClient::class),
+                    cache: Cache::store(($s['token_cache_store'] ?? null) ?: null),
+                    clientId: (string) ($s['m2m_client_id'] ?? ''),
+                    clientSecret: (string) ($s['m2m_client_secret'] ?? ''),
+                    scopes: $scopes,
+                    ttlMarginSeconds: (int) ($s['token_ttl_margin'] ?? 60),
+                );
+            },
+        );
+
         $this->app->singleton(AuthClient::class, function ($app): AuthClient {
             /** @var Config $config */
             $config = $app[Config::class];
@@ -238,6 +258,16 @@ final class VenAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('vauth.app', RequireApp::class);
         $router->aliasMiddleware('vauth.org', RequireOrgContext::class);
         $router->aliasMiddleware('vauth.no_imp', RefuseUnderImpersonation::class);
+        $router->aliasMiddleware('vauth.service_only', \Vendidit\AuthServer\Laravel\Middleware\RequireServiceToken::class);
+
+        // Http::withVenServiceToken()->post(…) — outbound m2m sugar.
+        if (class_exists(\Illuminate\Support\Facades\Http::class)) {
+            \Illuminate\Support\Facades\Http::macro('withVenServiceToken', function () {
+                return \Illuminate\Support\Facades\Http::withToken(
+                    app(\Vendidit\AuthServer\Laravel\Service\ServiceTokenManager::class)->token(),
+                );
+            });
+        }
 
         $this->registerBladeDirectives();
 

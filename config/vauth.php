@@ -72,6 +72,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Service-to-service (m2m) credentials
+    |--------------------------------------------------------------------------
+    | OUTBOUND machine tokens for calling other Vendidit services
+    | (OAuth2 client_credentials against the auth-server). Mint the
+    | client via POST /admin/m2m-clients (system_admin) — the secret is
+    | shown once; store it in your secret manager, never in VCS.
+    | See docs/SERVICE_TOKENS.md. The INBOUND half is the
+    | `vauth.service_only` middleware (no config needed — it validates
+    | with the shared JWT secret above).
+    */
+    'service' => [
+        'm2m_client_id'     => env('AUTH_M2M_CLIENT_ID', ''),
+        'm2m_client_secret' => env('AUTH_M2M_CLIENT_SECRET', ''),
+        // Space/comma-separated subset of the client's configured
+        // scopes. Empty = the client's full scope set.
+        'm2m_scopes'        => env('AUTH_M2M_SCOPES', ''),
+        // Re-mint this many seconds before the token's real expiry.
+        'token_ttl_margin'  => (int) env('AUTH_M2M_TTL_MARGIN', 60),
+        // Cache store for the minted token. null → default store.
+        'token_cache_store' => env('AUTH_M2M_CACHE_STORE'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | SSO bridge (session federation for Filament / Blade apps)
     |--------------------------------------------------------------------------
     | Lets a session-based app federate authentication to the auth-server
