@@ -379,6 +379,11 @@ importing.
 
 ### 6.2 ⚠️ Existing-password migration (the crux)
 
+> **Update (2026-06-22): the auth-server side of both strategies is now built.**
+> See `auth-server/docs/GLOBALSKU_INTEGRATION_AUTH_SERVER_TASKS.md`. Both paths
+> below now exist on the server; only the GlobalSKU-side export (A) or
+> verify-endpoint (B) remain.
+
 Today every GlobalSKU user's bcrypt hash lives **only in GlobalSKU's DB**. Once
 the auth-server is the credential authority, it must be able to verify those
 passwords. Two viable strategies:
@@ -386,32 +391,40 @@ passwords. Two viable strategies:
 - **(A) Bulk import (recommended).** Export `(email, bcrypt_hash, name)` from
   GlobalSKU and import into the auth-server's `globalsku` namespace. The
   auth-server uses bcrypt (cost 12) and hashes are portable, so **existing
-  passwords keep working immediately** with no user-visible reset. Requires an
-  auth-server **bulk-import path that accepts pre-hashed passwords** (an admin
-  endpoint or seed migration). This likely **does not exist yet** and is the
-  main auth-server change to scope. Pre-linking is then trivial: the bulk job
-  can also return the new `uid`s for a one-shot `users.ven_user_id` backfill via
-  `POST /admin/users/lookup`.
+  passwords keep working immediately** with no user-visible reset. **Built:**
+  `POST /admin/users/bulk-import` (system_admin) stores pre-hashed passwords
+  verbatim, idempotent by `(namespace, email)`, ≤500 rows/request, returning a
+  per-row `{status, uid}`. From the PHP SDK: `$client->flows()->bulkImport($users,
+  ['app_code' => 'globalsku'])`. The returned `uid`s backfill
+  `users.ven_user_id` directly (no second `lookup` round-trip needed).
 - **(B) Just-in-time legacy migration.** Mirror the existing Cognito
-  auto-migrate pattern (`pkg/migration/`, `COGNITO_AUTO_MIGRATE_*`): on
-  `/auth/login` for an unknown email, a **GlobalSKU `LegacyAuthProvider`**
-  verifies the password against GlobalSKU's `users` table and, on success,
-  creates the auth-server user with that password. Cleaner for users (no mass
-  export) but needs the auth-server to reach GlobalSKU's user store (shared DB
-  read, or a signed GlobalSKU "verify-legacy-password" endpoint the provider
-  calls). More moving parts than (A).
+  auto-migrate pattern (`pkg/migration/`): on `/auth/login` for an unknown
+  email, a **GlobalSKU `LegacyAuthProvider`** verifies the password against
+  GlobalSKU's `users` table and, on success, creates the auth-server user with
+  that password. **Built (server side):** a per-`app_code` provider registry
+  (`WithLegacyAuthFor("globalsku", …)`) provisions migrated users into the
+  app's write pool + namespace tags, and returns `LEGACY_MIGRATION_CONFLICT`
+  (409) if the email already exists with different central creds. **Still
+  needed on the GlobalSKU side:** a signed `verify-legacy-password` endpoint
+  (preferred — no shared-DB coupling) that the provider calls; then register
+  the provider in `auth-server/cmd/server/main.go`.
 
 **Recommendation:** (A) bulk bcrypt import for the one-time cutover; fall back to
-adopt-by-email for any stragglers who re-register. Without one of these, *no
-existing GlobalSKU user can log in after cutover* — this is the gating item.
+adopt-by-email for any stragglers who re-register. Both server paths are ready —
+the remaining work is the GlobalSKU export / verify-endpoint.
 
 ### 6.3 Facebook / LinkedIn providers
 
 GlobalSKU offers **Google, Apple, Facebook, LinkedIn** social login; the
-auth-server's SSO supports **Google, Apple, Microsoft, GitHub, Custom**
-(`internal/auth/sso/`). Decide per provider:
+auth-server's SSO now **fully implements Google, Apple, and Custom**
+(`internal/auth/sso/`); Microsoft / GitHub are config-recognized but not yet
+implemented. Decide per provider:
 
-- **Google / Apple:** move to the auth-server (drop GlobalSKU Socialite for them).
+- **Google / Apple:** move to the auth-server (drop GlobalSKU Socialite for
+  them). **Ready now** — Apple was completed 2026-06-22 (JWKS-verified id_token,
+  ES256 `.p8` client secret, `form_post` + first-login name capture). Configure
+  `SSO_APPLE_ENABLED`/`_CLIENT_ID` (Service ID)/`_TEAM_ID`/`_KEY_ID`/`_PRIVATE_KEY`
+  on the auth-server and render the bridge's `apple` social button.
 - **Facebook / LinkedIn:** either (a) **add them to the auth-server** (new
   provider adapters in `internal/auth/sso/` + `SSO_FACEBOOK_*` / `SSO_LINKEDIN_*`
   config — a moderate Go change), or (b) **keep GlobalSKU's Socialite** for
