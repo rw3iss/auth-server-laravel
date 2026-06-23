@@ -40,26 +40,31 @@ final class EmailShadowUserResolver implements ResolvesShadowUser
         private readonly ?string $nameColumn = 'name',
         private readonly bool $createMissing = true,
         private readonly bool $setRandomPassword = true,
+        // Soft-delete handling (config: bridge.with_trashed / bridge.on_trashed).
+        // withTrashed includes soft-deleted rows in the link/adopt lookups so a
+        // returning soft-deleted user is recognized instead of hitting a
+        // UNIQUE(email) collision on re-provision. onTrashed: deny | restore | adopt.
+        private readonly bool $withTrashed = false,
+        private readonly string $onTrashed = 'deny',
     ) {
     }
 
     public function resolve(UserPrincipal $principal, array $user): Authenticatable
     {
-        /** @var Model $model */
-        $model = new $this->model();
-
         // 1. Already linked.
-        $existing = $model->newQuery()->where($this->idColumn, $principal->id)->first();
+        $existing = $this->newQuery()->where($this->idColumn, $principal->id)->first();
         if ($existing instanceof Authenticatable) {
+            $existing = $this->handleTrashed($existing);
             $this->syncDrift($existing, $principal);
             return $existing;
         }
 
         // 2. Adopt by email.
-        $byEmail = $model->newQuery()
+        $byEmail = $this->newQuery()
             ->whereRaw("LOWER({$this->emailColumn}) = ?", [mb_strtolower($principal->email)])
             ->first();
         if ($byEmail instanceof Authenticatable) {
+            $byEmail = $this->handleTrashed($byEmail);
             $byEmail->forceFill([$this->idColumn => $principal->id])->save();
             return $byEmail;
         }
@@ -83,6 +88,42 @@ final class EmailShadowUserResolver implements ResolvesShadowUser
         $fresh = new $this->model();
         $fresh->forceFill($attrs)->save();
         return $fresh;
+    }
+
+    /**
+     * A fresh query for the model, including soft-deleted rows when
+     * `withTrashed` is on and the model supports it.
+     */
+    private function newQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        /** @var Model $model */
+        $model = new $this->model();
+        $query = $model->newQuery();
+        if ($this->withTrashed && method_exists($model, 'withTrashed')) {
+            $query = $model->newQuery()->withTrashed();
+        }
+        return $query;
+    }
+
+    /**
+     * Apply the configured policy to a matched, soft-deleted row. Returns the
+     * (possibly restored) model, or throws ShadowUserDenied when policy = deny.
+     */
+    private function handleTrashed(Authenticatable $local): Authenticatable
+    {
+        if (!($local instanceof Model) || !method_exists($local, 'trashed') || !$local->trashed()) {
+            return $local;
+        }
+        switch ($this->onTrashed) {
+            case 'restore':
+                $local->restore();
+                return $local;
+            case 'adopt':
+                return $local; // sign in as-is, leaving deleted_at set
+            case 'deny':
+            default:
+                throw new ShadowUserDenied('This account has been deactivated.', ShadowUserDenied::REASON_DEACTIVATED);
+        }
     }
 
     private function syncDrift(Authenticatable&Model $local, UserPrincipal $principal): void

@@ -141,6 +141,8 @@ final class VenAuthServiceProvider extends ServiceProvider
                     nameColumn: isset($b['name_column']) && $b['name_column'] !== null ? (string) $b['name_column'] : null,
                     createMissing: (bool) ($b['create_missing'] ?? true),
                     setRandomPassword: (bool) ($b['set_random_password'] ?? true),
+                    withTrashed: (bool) ($b['with_trashed'] ?? false),
+                    onTrashed: (string) ($b['on_trashed'] ?? 'deny'),
                 );
             },
         );

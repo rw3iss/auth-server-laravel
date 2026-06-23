@@ -126,6 +126,13 @@ return [
         'create_missing'       => (bool) env('AUTH_BRIDGE_CREATE_MISSING', true),
         'set_random_password'  => true,            // satisfy NOT NULL password schemas
 
+        // Soft-delete handling (models using the SoftDeletes trait). When
+        // with_trashed is on, link/adopt lookups include soft-deleted rows so a
+        // returning soft-deleted user is recognized instead of hitting a
+        // UNIQUE(email) collision on re-provision. on_trashed: deny | restore | adopt.
+        'with_trashed'         => (bool) env('AUTH_BRIDGE_WITH_TRASHED', false),
+        'on_trashed'           => env('AUTH_BRIDGE_ON_TRASHED', 'deny'),
+
         // Routing.
         'route_prefix'         => env('AUTH_BRIDGE_ROUTE_PREFIX', 'auth/vendidit'),
         'redirect_after_login' => env('AUTH_BRIDGE_REDIRECT', '/'),

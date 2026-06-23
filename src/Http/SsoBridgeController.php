@@ -6,6 +6,7 @@ namespace Vendidit\AuthServer\Laravel\Http;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Vendidit\AuthServer\Exceptions\VenAuthException;
 use Vendidit\AuthServer\Laravel\Bridge\SessionBridge;
@@ -36,11 +37,10 @@ final class SsoBridgeController
     public function redirect(Request $request, string $provider): RedirectResponse
     {
         $callbackUrl = URL::route('vauth.bridge.callback');
-        $next = $request->query('next');
         $authUrl = $this->bridge->ssoRedirectUrl(
             $provider,
             $callbackUrl,
-            is_string($next) && str_starts_with($next, '/') ? $next : null,
+            $this->safeNext($request->query('next')),
         );
         return redirect()->away($authUrl);
     }
@@ -66,6 +66,13 @@ final class SsoBridgeController
         } catch (ShadowUserDenied $e) {
             return $this->fail($failure, $e->getMessage());
         } catch (VenAuthException $e) {
+            // Log server-side so operators can debug (the user sees a generic
+            // message). serverCode surfaces e.g. LEGACY_MIGRATION_CONFLICT.
+            Log::error('vauth: SSO bridge callback failed', [
+                'server_code' => $e->getServerCode(),
+                'message' => $e->getMessage(),
+                'http_status' => $e->getCode(),
+            ]);
             return $this->fail($failure, 'Sign-in failed. Please try again.');
         }
 
@@ -73,6 +80,26 @@ final class SsoBridgeController
         return redirect(
             is_string($next) && $next !== '' ? $next : $this->bridge->defaultRedirect(),
         );
+    }
+
+    /**
+     * Validate a post-login `?next=` target: only same-origin relative paths
+     * survive. Rejects absolute URLs, protocol-relative `//host`, backslash
+     * tricks, control chars, and anything carrying a scheme — open-redirect
+     * defense (a bare `str_starts_with('/')` let `//evil.example` through).
+     */
+    private function safeNext(mixed $next): ?string
+    {
+        if (!is_string($next) || $next === '' || $next[0] !== '/') {
+            return null;
+        }
+        if (str_starts_with($next, '//') || str_starts_with($next, '/\\')) {
+            return null;
+        }
+        if (str_contains($next, '://') || preg_match('#[\\\\\x00-\x1f]#', $next) === 1) {
+            return null;
+        }
+        return $next;
     }
 
     private function fail(string $to, string $message): RedirectResponse
