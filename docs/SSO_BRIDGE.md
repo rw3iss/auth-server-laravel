@@ -211,6 +211,33 @@ Throw `ShadowUserDenied` to refuse entry (e.g. staff apps where
 provisioning is admin-only — set `bridge.create_missing=false` to get
 this behavior from the default resolver).
 
+### Soft-deleted users (v0.6.0)
+
+If your model uses `SoftDeletes`, the default resolver handles it via config —
+no custom resolver needed just for this:
+
+```dotenv
+AUTH_BRIDGE_WITH_TRASHED=true      # include soft-deleted rows in link/adopt lookups
+AUTH_BRIDGE_ON_TRASHED=deny        # deny | restore | adopt
+```
+
+`deny` throws `ShadowUserDenied` (reason `deactivated`); `restore` un-deletes and
+signs in; `adopt` signs in as-is. Without `with_trashed`, a returning
+soft-deleted user would hit a `UNIQUE(email)` collision on re-provision.
+
+`ShadowUserDenied::reason()` returns a stable code (`no_local_account` /
+`deactivated`) so you can localize the message or route the denial.
+
+### Getting the access token
+
+The bridge keeps the logged-in user's auth-server access token in the session.
+Forward it to a sibling Vendidit API (e.g. `vendidit/auction-sdk-php`) without an
+extra hop:
+
+```php
+$token = \Vendidit\AuthServer\Laravel\Facades\VenAuth::accessToken(); // ?string
+```
+
 ---
 
 ## Service-to-service is NOT this
