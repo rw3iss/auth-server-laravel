@@ -138,6 +138,18 @@ return [
         'redirect_after_login' => env('AUTH_BRIDGE_REDIRECT', '/'),
         'redirect_on_failure'  => env('AUTH_BRIDGE_REDIRECT_FAILURE', '/login'),
         'remember'             => true,
+
+        // Multi-guard bridges. Apps with more than one session user-type
+        // declare a named instance per guard; resolve via
+        // app(SessionBridgeFactory::class)->for('<name>'). Each instance
+        // inherits any key it omits from the base bridge config above. The
+        // single-bridge app(SessionBridge::class) path is unaffected. Example:
+        //   'instances' => [
+        //       'web'      => ['guard' => 'web',      'user_model' => App\Models\User::class],
+        //       'customer' => ['guard' => 'customer', 'user_model' => App\Models\Homeowner::class,
+        //                      'resolver' => App\Auth\HomeownerResolver::class, 'redirect_after_login' => '/home'],
+        //   ],
+        'instances'            => [],
     ],
 
     /*

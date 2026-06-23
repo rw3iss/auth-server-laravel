@@ -158,9 +158,42 @@ Social buttons are plain anchors on that page:
 
 ### Multiple user types (ClaimLeo: staff `User` + `Homeowner`)
 
-One bridge instance targets one guard + one model. For a second user
-type, bind a dedicated resolver and construct a second bridge where
-you need it:
+One bridge instance targets one guard + one model. The default
+`app(SessionBridge::class)` is a single instance. For apps with several
+session user types, declare each under `vauth.bridge.instances` and pull
+them from `SessionBridgeFactory` instead of hand-constructing a bridge
+(v0.7.0+) — each instance inherits any key it omits from the base
+`vauth.bridge` config, and its `guard` defaults to the instance name:
+
+```php
+// config/vauth.php
+'bridge' => [
+    'enabled'    => true,
+    'guard'      => 'web',                 // base / default instance
+    'user_model' => App\Models\User::class,
+    'instances'  => [
+        'web'      => [],                  // inherits everything above
+        'customer' => [
+            'guard'                => 'customer',
+            'user_model'           => App\Models\Homeowner::class,
+            'resolver'             => App\Auth\HomeownerResolver::class, // optional
+            'redirect_after_login' => '/home',
+        ],
+    ],
+],
+```
+
+```php
+$bridge = app(SessionBridgeFactory::class)->for('customer');
+$user   = $bridge->loginWithPassword($email, $password);
+// ->names() lists declared instances; ->has('customer') checks one.
+```
+
+Bridges are cached per name, so resolving the same instance twice returns
+the same object. The single-bridge `app(SessionBridge::class)` path is
+unchanged — the factory is purely additive.
+
+You can still construct a bridge by hand when you don't want it in config:
 
 ```php
 $homeBridge = new SessionBridge(

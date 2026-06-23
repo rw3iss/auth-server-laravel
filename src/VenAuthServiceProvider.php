@@ -165,6 +165,21 @@ final class VenAuthServiceProvider extends ServiceProvider
             },
         );
 
+        // Multi-guard bridges (vauth.bridge.instances). Additive: the single
+        // SessionBridge binding above is unchanged. Resolve named bridges via
+        // app(SessionBridgeFactory::class)->for('customer').
+        $this->app->singleton(
+            \Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory::class,
+            function ($app): \Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory {
+                $b = (array) $app['config']->get('vauth.bridge', []);
+                return new \Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory(
+                    container: $app,
+                    instances: (array) ($b['instances'] ?? []),
+                    defaults: $b,
+                );
+            },
+        );
+
         // Service-to-service: outbound m2m token minting + caching
         // (docs/SERVICE_TOKENS.md). Lazy — only resolved when an app
         // actually calls VenService::token() / the Http macro.
