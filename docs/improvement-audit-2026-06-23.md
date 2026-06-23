@@ -41,21 +41,38 @@ input to this plan; this doc records the disposition.
   bulk-import provisioning, linked-apps clarification.
 - Versions bumped + platform release cut.
 
-## 5. Phase C — deferred (deserve a dedicated pass)
+## 5. Phase C — status
 
-These are valuable but either large, behavior-shaping, or need a test harness;
-not landed automatically:
+Implemented in the Phase C pass (platform v0.7.0 — auth-server / auth-server-laravel
+at 0.7.0):
 
-- **S6 / S2(go):** centralize `ensureAppEntitlements` dispatch; the `Provider.ValidateIDToken`
-  interface is inconsistent (Apple *does* use it — Google/FB/LinkedIn stub it). Worth
-  a focused cleanup, but Apple's reliance makes a naive removal a regression.
-- **S11/S14:** return a `provisioning` block (role granted, linked apps granted) in
-  register/login responses + audit `app_provisioning.failed` — response-shape change.
-- **S12:** integration tests for entitlement overrides + bulk-import provisioning
-  (needs the real-Postgres harness).
+- **L8 — DONE.** Config-driven multi-guard `SessionBridgeFactory` (`bridge.instances`).
+  New `src/Bridge/SessionBridgeFactory.php` (builds + caches one `SessionBridge` per
+  named instance; instances inherit omitted keys from base `vauth.bridge`, guard
+  defaults to the instance name). Registered as a container singleton; `bridge.instances`
+  config key added (default `[]`). Purely additive — `app(SessionBridge::class)` unchanged.
+  Tests: `tests/Feature/SessionBridgeFactoryTest.php` (6). Docs: SSO_BRIDGE §Multiple
+  user types + config row; auth-docs mirror updated.
+- **S14 (audit half) — DONE.** `ensureAppEntitlements` now emits a
+  `user.app_provisioning_failed` audit event on add-member / assign-role failure
+  (`auth_entitlements.go` → `auditProvisioningFailed`). Best-effort provisioning was
+  otherwise invisible beyond a warn log. (The S11 *response-shape* half — returning a
+  `provisioning` block — was intentionally **not** done: it's a breaking response change.)
+- **S12 (unit slice) — PARTIAL.** Added runnable unit tests that don't need the
+  Postgres harness: `internal/domain/namespace_test.go` (`ExcludeHomeNamespace`) and
+  `internal/auth/jwt/app_scope_test.go` (token-pair app_code carry on access + refresh —
+  regression guard for the 0.6.0 refresh-app-scope fix). Full integration coverage of
+  entitlement overrides + bulk-import provisioning still wants the real-Postgres harness.
+- **L15 — DONE.** New `docs/TROUBLESHOOTING.md` (symptom-first: tokens, SSO bridge,
+  m2m, offline mode). L13 (CSRF / rate-limit guidance) folded into it.
+
+Still deferred (large / risky / low-value — recommend a writing-plans pass):
+
+- **S6 / S2(go):** centralize `ensureAppEntitlements` dispatch; rationalize the
+  `Provider.ValidateIDToken` interface (Apple uses it; Google/FB/LinkedIn stub it).
+  Apple's reliance makes a naive removal a regression.
+- **S11 (response half):** return a `provisioning` block in register/login responses —
+  breaking response-shape change, needs client coordination.
 - **L7:** VenJwtGuard request-freshness rewrite (Octane-sensitive — needs careful testing).
 - **L6:** `ServiceTokenCache` interface extraction.
-- **L8:** config-driven multi-guard `SessionBridgeFactory` (`bridge.instances`).
-- **L11/L13/L15:** logout-all helper + CSRF/rate-limit + troubleshooting docs.
-
-Recommend `/implement` or a writing-plans pass for the Phase C set.
+- **L11:** dedicated logout-all helper on the facade.
