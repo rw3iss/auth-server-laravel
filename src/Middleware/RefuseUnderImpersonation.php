@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Middleware;
+namespace Rw3iss\AuthServer\Laravel\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
 
 /**
  * `vauth.no_imp` — refuse the request when the actor is impersonating.

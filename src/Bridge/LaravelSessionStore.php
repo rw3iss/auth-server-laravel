@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Bridge;
+namespace Rw3iss\AuthServer\Laravel\Bridge;
 
 use Illuminate\Contracts\Session\Session;
-use Vendidit\AuthServer\Contracts\SessionStore;
-use Vendidit\AuthServer\Domain\TokenPair;
+use Rw3iss\AuthServer\Contracts\SessionStore;
+use Rw3iss\AuthServer\Domain\TokenPair;
 
 /**
  * SessionStore backed by Laravel's session — the piece that makes the

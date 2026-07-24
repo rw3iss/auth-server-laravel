@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Http;
+namespace Rw3iss\AuthServer\Laravel\Http;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
-use Vendidit\AuthServer\Exceptions\VenAuthException;
-use Vendidit\AuthServer\Laravel\Bridge\SessionBridge;
-use Vendidit\AuthServer\Laravel\Bridge\ShadowUserDenied;
+use Rw3iss\AuthServer\Exceptions\VenAuthException;
+use Rw3iss\AuthServer\Laravel\Bridge\SessionBridge;
+use Rw3iss\AuthServer\Laravel\Bridge\ShadowUserDenied;
 
 /**
  * HTTP face of the SSO bridge (social-login redirect flow). Routes
@@ -19,7 +19,7 @@ use Vendidit\AuthServer\Laravel\Bridge\ShadowUserDenied;
  *   GET {prefix}/{provider}/redirect   → redirect()  — kick off
  *   GET {prefix}/callback              → callback()  — finish
  *
- * `{prefix}` defaults to `auth/vendidit` (config `bridge.route_prefix`).
+ * `{prefix}` defaults to `auth/rw3iss` (config `bridge.route_prefix`).
  * Register `https://<app>{/prefix}/callback` in the app's
  * `allowed_redirect_urls` on the auth-server.
  *

@@ -74,7 +74,7 @@ return [
     |--------------------------------------------------------------------------
     | Service-to-service (m2m) credentials
     |--------------------------------------------------------------------------
-    | OUTBOUND machine tokens for calling other Vendidit services
+    | OUTBOUND machine tokens for calling other Rw3iss services
     | (OAuth2 client_credentials against the auth-server). Mint the
     | client via POST /admin/m2m-clients (system_admin) — the secret is
     | shown once; store it in your secret manager, never in VCS.
@@ -103,7 +103,7 @@ return [
     | hydrates a local "shadow user" keyed to the core user id and logs it
     | into a normal session guard. See docs/SSO_BRIDGE.md.
     |
-    | Off by default — pure-token APIs (the vendidit-jwt guard) don't
+    | Off by default — pure-token APIs (the rw3iss-jwt guard) don't
     | need any of this.
     */
     'bridge' => [
@@ -134,7 +134,7 @@ return [
         'on_trashed'           => env('AUTH_BRIDGE_ON_TRASHED', 'deny'),
 
         // Routing.
-        'route_prefix'         => env('AUTH_BRIDGE_ROUTE_PREFIX', 'auth/vendidit'),
+        'route_prefix'         => env('AUTH_BRIDGE_ROUTE_PREFIX', 'auth/rw3iss'),
         'redirect_after_login' => env('AUTH_BRIDGE_REDIRECT', '/'),
         'redirect_on_failure'  => env('AUTH_BRIDGE_REDIRECT_FAILURE', '/login'),
         'remember'             => true,

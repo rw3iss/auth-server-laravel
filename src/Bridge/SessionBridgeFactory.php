@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Bridge;
+namespace Rw3iss\AuthServer\Laravel\Bridge;
 
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Container\Container;
-use Vendidit\AuthServer\AuthClient;
+use Rw3iss\AuthServer\AuthClient;
 
 /**
  * Builds a {@see SessionBridge} per named instance, so an app with several

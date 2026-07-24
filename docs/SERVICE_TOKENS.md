@@ -51,7 +51,7 @@ AUTH_M2M_SCOPES="gsku:publish"      # optional; empty = full client scope set
 ```
 
 ```php
-use Vendidit\AuthServer\Laravel\Facades\VenService;
+use Rw3iss\AuthServer\Laravel\Facades\VenService;
 use Illuminate\Support\Facades\Http;
 
 // Sugar — registered Http macro:

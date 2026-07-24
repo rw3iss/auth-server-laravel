@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Bridge;
+namespace Rw3iss\AuthServer\Laravel\Bridge;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Vendidit\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
 
 /**
  * Maps a federated auth-server identity onto the app's OWN user

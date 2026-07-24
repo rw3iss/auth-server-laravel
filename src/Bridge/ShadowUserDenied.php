@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Bridge;
+namespace Rw3iss\AuthServer\Laravel\Bridge;
 
-use Vendidit\AuthServer\Exceptions\VenAuthException;
+use Rw3iss\AuthServer\Exceptions\VenAuthException;
 
 /**
  * Thrown by a {@see ResolvesShadowUser} when a federated identity

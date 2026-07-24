@@ -1,15 +1,15 @@
-# vendidit/auth-server-laravel
+# rw3iss/auth-server-laravel
 
-📚 **Full documentation**: [docs.auth.vendidit.com](https://docs.auth.vendidit.com/auth-server-laravel/overview/)
+📚 **Full documentation**: [auth-docs.rw3iss.com](https://auth-docs.rw3iss.com/auth-server-laravel/overview/)
 
-Laravel adapter for the [Vendidit auth-server][auth-server]. Wraps the framework-agnostic core ([`vendidit/auth-server-php`](../auth-server-php)) in a custom Guard that verifies JWTs locally, role/permission/app middleware, a `VenAuth` Facade, Blade directives, and a `HasVenAuth` trait you drop onto your existing `User` model.
+Laravel adapter for the [Rw3iss auth-server][auth-server]. Wraps the framework-agnostic core ([`rw3iss/auth-server-php`](../auth-server-php)) in a custom Guard that verifies JWTs locally, role/permission/app middleware, a `VenAuth` Facade, Blade directives, and a `HasVenAuth` trait you drop onto your existing `User` model.
 
-Use this when you're building a Laravel app and need to authenticate against the Vendidit platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in `auth-server-php`, which this package depends on.
+Use this when you're building a Laravel app and need to authenticate against the Rw3iss platform. The package itself is thin glue — heavy lifting (JWT validation, transport, error mapping) lives in `auth-server-php`, which this package depends on.
 
 ## Install
 
 ```bash
-composer require vendidit/auth-server-laravel
+composer require rw3iss/auth-server-laravel
 php artisan vendor:publish --tag=vauth-config
 ```
 
@@ -18,7 +18,7 @@ php artisan vendor:publish --tag=vauth-config
 `.env`:
 
 ```env
-AUTH_SERVER_URL=https://auth.vendidit.com
+AUTH_SERVER_URL=https://auth.rw3iss.com
 JWT_ACCESS_SECRET=<shared with auth-server>
 AUTH_APP_CODE=marketplace-buyer
 ```
@@ -27,10 +27,10 @@ AUTH_APP_CODE=marketplace-buyer
 
 ```php
 'defaults' => ['guard' => 'web'],
-'guards'   => ['web' => ['driver' => 'vendidit-jwt', 'provider' => 'users']],
+'guards'   => ['web' => ['driver' => 'rw3iss-jwt', 'provider' => 'users']],
 'providers'=> [
     'users' => [
-        'driver' => 'vendidit',
+        'driver' => 'rw3iss',
         // optional — Pattern B (composable). Omit for stateless mode.
         'model'  => \App\Models\User::class,
     ],
@@ -40,7 +40,7 @@ AUTH_APP_CODE=marketplace-buyer
 Drop the `HasVenAuth` trait on `App\Models\User` (Pattern B):
 
 ```php
-use Vendidit\AuthServer\Laravel\Concerns\HasVenAuth;
+use Rw3iss\AuthServer\Laravel\Concerns\HasVenAuth;
 
 class User extends Authenticatable {
     use HasVenAuth;
@@ -64,7 +64,7 @@ Route::middleware('vauth')->group(function () {
 });
 
 // Anywhere — login via the Facade. Persists tokens via the SessionStore.
-use Vendidit\AuthServer\Laravel\Facades\VenAuth;
+use Rw3iss\AuthServer\Laravel\Facades\VenAuth;
 
 $resp = VenAuth::login($email, $password, ['rememberMe' => true]);
 if ($resp->requiresTwoFactor) {
@@ -121,7 +121,7 @@ Error envelope matches the auth-server's `WriteAPIError` shape:
 ### Facade
 
 ```php
-use Vendidit\AuthServer\Laravel\Facades\VenAuth;
+use Rw3iss\AuthServer\Laravel\Facades\VenAuth;
 
 VenAuth::validateBearer($header);
 VenAuth::login($email, $password, $opts);
@@ -155,7 +155,7 @@ Every config value with its default. Override via env vars or by publishing `con
 | `cache_store` | `AUTH_CACHE_STORE` | default | Which Laravel cache store backs revocation lookups. |
 | `session_mode` | `AUTH_SESSION_MODE` | `bearer` | `bearer` (header) or `cookie` (HttpOnly). |
 | `cookie_name` | `AUTH_COOKIE_NAME` | `vauth_session` | |
-| `cookie_domain` | `AUTH_COOKIE_DOMAIN` | request host | Use `.vendidit.com` for cross-subdomain SSO. |
+| `cookie_domain` | `AUTH_COOKIE_DOMAIN` | request host | Use `.rw3iss.com` for cross-subdomain SSO. |
 | `cookie_secure` | `AUTH_COOKIE_SECURE` | `true` | |
 | `cookie_same_site` | `AUTH_COOKIE_SAME_SITE` | `Lax` | |
 | `csrf_header_name` | `AUTH_CSRF_HEADER` | `X-CSRF-Token` | |
@@ -171,11 +171,11 @@ Every config value with its default. Override via env vars or by publishing `con
 
 ### Stateless mode (no Eloquent model)
 
-Set `'users' => ['driver' => 'vendidit']` (no `model` key). The Guard hands you a `VenAuthUser` populated directly from the JWT claims. No DB query per request.
+Set `'users' => ['driver' => 'rw3iss']` (no `model` key). The Guard hands you a `VenAuthUser` populated directly from the JWT claims. No DB query per request.
 
 ### Custom session storage
 
-Bind a `Vendidit\AuthServer\Contracts\SessionStore` implementation in your `AppServiceProvider` to override the default in-memory store with cookies / PHP sessions / Redis.
+Bind a `Rw3iss\AuthServer\Contracts\SessionStore` implementation in your `AppServiceProvider` to override the default in-memory store with cookies / PHP sessions / Redis.
 
 ### Redis revocation
 
@@ -189,12 +189,12 @@ Set `AUTH_CACHE_STORE=redis` to wire the package's hot-path revocation lookups t
 ### Layering
 
 ```
-vendidit/auth-server-laravel       this package — Guard / middleware / Facade / Blade
+rw3iss/auth-server-laravel       this package — Guard / middleware / Facade / Blade
         ↓
-vendidit/auth-server-php           framework-agnostic core — AuthClient, Flows,
+rw3iss/auth-server-php           framework-agnostic core — AuthClient, Flows,
                                    JwtValidator, HttpTransport, exception hierarchy
         ↓
-vendidit/auth-server (Go)          the identity service (HTTP / Postgres / Redis)
+rw3iss/auth-server (Go)          the identity service (HTTP / Postgres / Redis)
 ```
 
 ### Request flow
@@ -227,7 +227,7 @@ In multi-replica / multi-tab setups, concurrent refreshes against the same refre
 
 ### Symmetry with the NestJS adapter
 
-[`@vendidit/auth-server-nest`](../auth-server-nest) is the mirror-image adapter for TypeScript. Same architecture (thin glue over a vanilla core), same concepts (guards / middleware / decorators). See the NestJS README for the language-mirror reference.
+[`@rw3iss/auth-server-nest`](../auth-server-nest) is the mirror-image adapter for TypeScript. Same architecture (thin glue over a vanilla core), same concepts (guards / middleware / decorators). See the NestJS README for the language-mirror reference.
 
 </details>
 
@@ -250,8 +250,8 @@ Eloquent user + Laravel session while federating authentication to the
 auth-server — the bridge hydrates a local **shadow user** keyed to the
 core user id (`ven_user_id`) and logs it into a normal session guard.
 Password logins post to `SessionBridge::loginWithPassword()`; social
-logins ride `GET /auth/vendidit/{provider}/redirect` →
-`/auth/vendidit/callback` (PKCE end-to-end). Opt in with
+logins ride `GET /auth/rw3iss/{provider}/redirect` →
+`/auth/rw3iss/callback` (PKCE end-to-end). Opt in with
 `AUTH_BRIDGE_ENABLED=true` + a `ven_user_id` column.
 
 Full guide — setup, Filament login-page override, multi-user-type
@@ -271,8 +271,8 @@ Full guide: **[docs/SERVICE_TOKENS.md](./docs/SERVICE_TOKENS.md)**.
 
 ## See also
 
-- [`vendidit/auth-server-php`](../auth-server-php) — the framework-agnostic core this package wraps.
-- [`@vendidit/auth-server`][auth-server] — the Go identity service.
-- [`@vendidit/auth-server-nest`](../auth-server-nest) — the equivalent TypeScript adapter.
+- [`rw3iss/auth-server-php`](../auth-server-php) — the framework-agnostic core this package wraps.
+- [`@rw3iss/auth-server`][auth-server] — the Go identity service.
+- [`@rw3iss/auth-server-nest`](../auth-server-nest) — the equivalent TypeScript adapter.
 
-[auth-server]: https://github.com/Vendidit/auth-server
+[auth-server]: https://github.com/rw3iss/auth-server

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Tests\Feature;
+namespace Rw3iss\AuthServer\Laravel\Tests\Feature;
 
 use Firebase\JWT\JWT;
 use Orchestra\Testbench\TestCase as Orchestra;
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Cache\NullRevocationCache;
-use Vendidit\AuthServer\Config;
-use Vendidit\AuthServer\Contracts\RevocationCache;
-use Vendidit\AuthServer\Http\InMemoryTransport;
-use Vendidit\AuthServer\Laravel\VenAuthServiceProvider;
-use Vendidit\AuthServer\Sessions\InMemorySessionStore;
-use Vendidit\AuthServer\Tokens\JwtValidator;
-use Vendidit\AuthServer\Tokens\SystemClock;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Cache\NullRevocationCache;
+use Rw3iss\AuthServer\Config;
+use Rw3iss\AuthServer\Contracts\RevocationCache;
+use Rw3iss\AuthServer\Http\InMemoryTransport;
+use Rw3iss\AuthServer\Laravel\VenAuthServiceProvider;
+use Rw3iss\AuthServer\Sessions\InMemorySessionStore;
+use Rw3iss\AuthServer\Tokens\JwtValidator;
+use Rw3iss\AuthServer\Tokens\SystemClock;
 
 abstract class TestCase extends Orchestra
 {
@@ -39,11 +39,11 @@ abstract class TestCase extends Orchestra
         // Tell the framework to use our Guard.
         $app['config']->set('auth.defaults.guard', 'web');
         $app['config']->set('auth.guards.web', [
-            'driver' => 'vendidit-jwt',
+            'driver' => 'rw3iss-jwt',
             'provider' => 'users',
         ]);
         $app['config']->set('auth.providers.users', [
-            'driver' => 'vendidit',
+            'driver' => 'rw3iss',
         ]);
     }
 

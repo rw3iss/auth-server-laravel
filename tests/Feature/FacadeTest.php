@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Tests\Feature;
+namespace Rw3iss\AuthServer\Laravel\Tests\Feature;
 
-use Vendidit\AuthServer\Laravel\Facades\VenAuth;
+use Rw3iss\AuthServer\Laravel\Facades\VenAuth;
 
 final class FacadeTest extends TestCase
 {

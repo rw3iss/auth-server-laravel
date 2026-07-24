@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Middleware;
+namespace Rw3iss\AuthServer\Laravel\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Concerns;
+namespace Rw3iss\AuthServer\Laravel\Concerns;
 
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
 
 /**
  * Drop onto your existing App\Models\User to gain role/permission accessors

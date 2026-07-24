@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel;
+namespace Rw3iss\AuthServer\Laravel;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Container\Container;
 use Illuminate\Http\Request;
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Domain\UserPrincipal;
-use Vendidit\AuthServer\Exceptions\VenAuthException;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\Exceptions\VenAuthException;
 
 /**
  * Custom Guard reading the Bearer token from the incoming request and

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Facades;
+namespace Rw3iss\AuthServer\Laravel\Facades;
 
 use Illuminate\Support\Facades\Facade;
-use Vendidit\AuthServer\Laravel\Service\ServiceTokenManager;
+use Rw3iss\AuthServer\Laravel\Service\ServiceTokenManager;
 
 /**
  * Facade over {@see ServiceTokenManager} — outbound m2m tokens.

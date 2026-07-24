@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Bridge;
+namespace Rw3iss\AuthServer\Laravel\Bridge;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Vendidit\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
 
 /**
  * Default {@see ResolvesShadowUser}: link-by-core-id, adopt-by-email,

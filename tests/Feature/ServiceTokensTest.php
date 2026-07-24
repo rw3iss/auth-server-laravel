@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Tests\Feature;
+namespace Rw3iss\AuthServer\Laravel\Tests\Feature;
 
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Route;
-use Vendidit\AuthServer\Domain\ServicePrincipal;
-use Vendidit\AuthServer\Laravel\Service\ServiceTokenManager;
+use Rw3iss\AuthServer\Domain\ServicePrincipal;
+use Rw3iss\AuthServer\Laravel\Service\ServiceTokenManager;
 
 /**
  * Service-to-service auth (docs/SERVICE_TOKENS.md):

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Tests\Feature;
+namespace Rw3iss\AuthServer\Laravel\Tests\Feature;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Vendidit\AuthServer\Domain\UserPrincipal;
-use Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser;
-use Vendidit\AuthServer\Laravel\Bridge\SessionBridge;
-use Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\Laravel\Bridge\ResolvesShadowUser;
+use Rw3iss\AuthServer\Laravel\Bridge\SessionBridge;
+use Rw3iss\AuthServer\Laravel\Bridge\SessionBridgeFactory;
 
 /**
  * SessionBridgeFactory (docs/SSO_BRIDGE.md → Multiple user types): one bridge

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Symptom-first guide for the Laravel auth package (`vendidit/auth-server-laravel`).
+Symptom-first guide for the Laravel auth package (`rw3iss/auth-server-laravel`).
 Most failures are config drift between the app and the Go auth-server — the JWT
 secret, issuer, audience, and the app code have to line up on both sides.
 
@@ -8,7 +8,7 @@ secret, issuer, audience, and the app code have to line up on both sides.
 
 ## Tokens
 
-### `401` on every request through `vendidit-jwt`
+### `401` on every request through `rw3iss-jwt`
 
 The access token isn't validating locally. Check, in order:
 
@@ -79,7 +79,7 @@ instance per guard under `vauth.bridge.instances` and resolve with
 ### CSRF / rate-limit on the bridge callback
 
 The bridge routes are mounted under `vauth.bridge.route_prefix`
-(default `auth/vendidit`). They run through the app's normal `web` middleware,
+(default `auth/rw3iss`). They run through the app's normal `web` middleware,
 so:
 
 - **CSRF:** the login POST needs a valid CSRF token like any Laravel form. If

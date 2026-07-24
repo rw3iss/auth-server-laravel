@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Bridge;
+namespace Rw3iss\AuthServer\Laravel\Bridge;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Session\Session;
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Domain\AuthResponse;
-use Vendidit\AuthServer\Domain\UserPrincipal;
-use Vendidit\AuthServer\Exceptions\InvalidCredentialsException;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Domain\AuthResponse;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\Exceptions\InvalidCredentialsException;
 
 /**
  * The SSO bridge — lets a session-based Laravel app (Filament panels,
- * classic Blade) federate authentication to the central Vendidit
+ * classic Blade) federate authentication to the central Rw3iss
  * auth-server while keeping its own native session + Eloquent user.
  *
  * Pattern (AUTH-PHP-LARAVEL-DESIGN.md §3.11 + the hybrid-backend
@@ -32,7 +32,7 @@ use Vendidit\AuthServer\Exceptions\InvalidCredentialsException;
  *     form stays in the app; the credential check happens centrally.
  *   - {@see ssoRedirectUrl()} + {@see completeSso()} — the browser
  *     redirect flow for social providers (Google, Apple, …), PKCE
- *     end-to-end. Used by {@see \Vendidit\AuthServer\Laravel\Http\SsoBridgeController}.
+ *     end-to-end. Used by {@see \Rw3iss\AuthServer\Laravel\Http\SsoBridgeController}.
  *   - {@see establish()} — the shared tail: decode the access token
  *     locally, resolve the shadow user, regenerate + log in.
  *

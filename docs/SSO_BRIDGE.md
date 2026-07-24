@@ -1,6 +1,6 @@
-# SSO Bridge — federating a session-based Laravel app (Filament) to the Vendidit auth-server
+# SSO Bridge — federating a session-based Laravel app (Filament) to the Rw3iss auth-server
 
-The `vendidit-jwt` guard covers **token-model** surfaces (mobile APIs,
+The `rw3iss-jwt` guard covers **token-model** surfaces (mobile APIs,
 SPAs): the client holds a bearer token, the backend validates it
 locally. Filament and classic Blade apps don't work that way — they're
 **session**-based, with their own Eloquent user the framework expects
@@ -15,7 +15,7 @@ and logs it into an ordinary Laravel session guard. One auth-server,
 one core user, two patterns by surface:
 
 ```
-  Mobile API / SPA      →  pure tokens   (vendidit-jwt guard, no bridge)
+  Mobile API / SPA      →  pure tokens   (rw3iss-jwt guard, no bridge)
   Filament / Blade web  →  SSO bridge    (session + shadow user)
 ```
 
@@ -38,9 +38,9 @@ form POST → SessionBridge::loginWithPassword(email, pw)
 auth-server; Laravel stops owning Socialite):
 
 ```
-GET /auth/vendidit/google/redirect ──► auth-server /auth/sso/url (PKCE challenge)
+GET /auth/rw3iss/google/redirect ──► auth-server /auth/sso/url (PKCE challenge)
         ◄── 302 to provider
-provider ──► GET /auth/vendidit/callback?code&state
+provider ──► GET /auth/rw3iss/callback?code&state
         ──► /auth/sso/callback → {auth_code} → /auth/sso/exchange (verifier)
         ──► same shadow-user tail as password login
 ```
@@ -64,7 +64,7 @@ the user in a session).
 POST /admin/apps
 {
   "code": "claimleo",
-  "allowed_redirect_urls": ["https://claimleo.com/auth/vendidit/callback"],
+  "allowed_redirect_urls": ["https://claimleo.com/auth/rw3iss/callback"],
   "auto_grant_on_signup": true,
   // user pools — new users land in `default` AND get tagged `claimleo`;
   // existing default/wristleo users sign straight in (docs/USER_POOLS.md)
@@ -76,7 +76,7 @@ POST /admin/apps
 ### 2. Enable the bridge
 
 ```env
-AUTH_SERVER_URL=https://new-auth.vendidit.com
+AUTH_SERVER_URL=https://auth.rw3iss.com
 AUTH_APP_CODE=claimleo
 JWT_ACCESS_SECRET=<shared HS256 secret>
 
@@ -102,9 +102,9 @@ auth-server's `POST /admin/users/lookup`.
 ### 4. Routes (mounted automatically when enabled)
 
 ```
-GET  /auth/vendidit/{provider}/redirect    start social login (?next=/path)
-GET  /auth/vendidit/callback               provider returns here
-POST /auth/vendidit/logout                 dual logout
+GET  /auth/rw3iss/{provider}/redirect    start social login (?next=/path)
+GET  /auth/rw3iss/callback               provider returns here
+POST /auth/rw3iss/logout                 dual logout
 ```
 
 Prefix configurable via `vauth.bridge.route_prefix`.
@@ -264,11 +264,11 @@ soft-deleted user would hit a `UNIQUE(email)` collision on re-provision.
 ### Getting the access token
 
 The bridge keeps the logged-in user's auth-server access token in the session.
-Forward it to a sibling Vendidit API (e.g. `vendidit/auction-sdk-php`) without an
+Forward it to a sibling Rw3iss API (e.g. `rw3iss/auction-sdk-php`) without an
 extra hop:
 
 ```php
-$token = \Vendidit\AuthServer\Laravel\Facades\VenAuth::accessToken(); // ?string
+$token = \Rw3iss\AuthServer\Laravel\Facades\VenAuth::accessToken(); // ?string
 ```
 
 ---

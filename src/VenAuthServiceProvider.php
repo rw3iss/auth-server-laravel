@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel;
+namespace Rw3iss\AuthServer\Laravel;
 
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Psr7\HttpFactory;
@@ -16,27 +16,27 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Cache\NullRevocationCache;
-use Vendidit\AuthServer\Cache\PsrSimpleCacheRevocationCache;
-use Vendidit\AuthServer\Config;
-use Vendidit\AuthServer\Contracts\RevocationCache;
-use Vendidit\AuthServer\Http\HttpTransport;
-use Vendidit\AuthServer\Laravel\Middleware\Authenticate;
-use Vendidit\AuthServer\Laravel\Middleware\RefuseUnderImpersonation;
-use Vendidit\AuthServer\Laravel\Middleware\RequireApp;
-use Vendidit\AuthServer\Laravel\Middleware\RequireOrgContext;
-use Vendidit\AuthServer\Laravel\Middleware\RequirePermission;
-use Vendidit\AuthServer\Laravel\Middleware\RequireRole;
-use Vendidit\AuthServer\Sessions\InMemorySessionStore;
-use Vendidit\AuthServer\Tokens\JwtValidator;
-use Vendidit\AuthServer\Tokens\SystemClock;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Cache\NullRevocationCache;
+use Rw3iss\AuthServer\Cache\PsrSimpleCacheRevocationCache;
+use Rw3iss\AuthServer\Config;
+use Rw3iss\AuthServer\Contracts\RevocationCache;
+use Rw3iss\AuthServer\Http\HttpTransport;
+use Rw3iss\AuthServer\Laravel\Middleware\Authenticate;
+use Rw3iss\AuthServer\Laravel\Middleware\RefuseUnderImpersonation;
+use Rw3iss\AuthServer\Laravel\Middleware\RequireApp;
+use Rw3iss\AuthServer\Laravel\Middleware\RequireOrgContext;
+use Rw3iss\AuthServer\Laravel\Middleware\RequirePermission;
+use Rw3iss\AuthServer\Laravel\Middleware\RequireRole;
+use Rw3iss\AuthServer\Sessions\InMemorySessionStore;
+use Rw3iss\AuthServer\Tokens\JwtValidator;
+use Rw3iss\AuthServer\Tokens\SystemClock;
 
 /**
  * Registers everything the Laravel adapter exposes:
  *
  *   - The auth-php Config + AuthClient as container singletons.
- *   - The "vendidit-jwt" Guard + "vendidit" UserProvider with Auth::extend / Auth::provider.
+ *   - The "rw3iss-jwt" Guard + "rw3iss" UserProvider with Auth::extend / Auth::provider.
  *   - Middleware aliases: vauth, vauth.role, vauth.permission, vauth.app,
  *     vauth.org, vauth.no_imp.
  *   - Blade directives: @vauth / @vguest / @vrole / @vperm / @vapp /
@@ -116,10 +116,10 @@ final class VenAuthServiceProvider extends ServiceProvider
         // SessionBridge can establish ordinary session-guard logins
         // from federated identities (Filament-compatible).
         $this->app->singleton(
-            \Vendidit\AuthServer\Contracts\SessionStore::class,
-            function ($app): \Vendidit\AuthServer\Contracts\SessionStore {
+            \Rw3iss\AuthServer\Contracts\SessionStore::class,
+            function ($app): \Rw3iss\AuthServer\Contracts\SessionStore {
                 if ((bool) $app['config']->get('vauth.bridge.enabled', false)) {
-                    return new \Vendidit\AuthServer\Laravel\Bridge\LaravelSessionStore($app['session.store']);
+                    return new \Rw3iss\AuthServer\Laravel\Bridge\LaravelSessionStore($app['session.store']);
                 }
                 // Bearer-API mode: preserve the pre-bridge behavior
                 // (per-request in-memory store; no session dependency).
@@ -128,13 +128,13 @@ final class VenAuthServiceProvider extends ServiceProvider
         );
 
         $this->app->singleton(
-            \Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser::class,
-            function ($app): \Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser {
+            \Rw3iss\AuthServer\Laravel\Bridge\ResolvesShadowUser::class,
+            function ($app): \Rw3iss\AuthServer\Laravel\Bridge\ResolvesShadowUser {
                 $b = (array) $app['config']->get('vauth.bridge', []);
                 if (!empty($b['resolver'])) {
                     return $app->make((string) $b['resolver']);
                 }
-                return new \Vendidit\AuthServer\Laravel\Bridge\EmailShadowUserResolver(
+                return new \Rw3iss\AuthServer\Laravel\Bridge\EmailShadowUserResolver(
                     model: (string) ($b['user_model'] ?? 'App\\Models\\User'),
                     idColumn: (string) ($b['id_column'] ?? 'ven_user_id'),
                     emailColumn: (string) ($b['email_column'] ?? 'email'),
@@ -148,12 +148,12 @@ final class VenAuthServiceProvider extends ServiceProvider
         );
 
         $this->app->singleton(
-            \Vendidit\AuthServer\Laravel\Bridge\SessionBridge::class,
-            function ($app): \Vendidit\AuthServer\Laravel\Bridge\SessionBridge {
+            \Rw3iss\AuthServer\Laravel\Bridge\SessionBridge::class,
+            function ($app): \Rw3iss\AuthServer\Laravel\Bridge\SessionBridge {
                 $b = (array) $app['config']->get('vauth.bridge', []);
-                return new \Vendidit\AuthServer\Laravel\Bridge\SessionBridge(
+                return new \Rw3iss\AuthServer\Laravel\Bridge\SessionBridge(
                     client: $app->make(AuthClient::class),
-                    resolver: $app->make(\Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser::class),
+                    resolver: $app->make(\Rw3iss\AuthServer\Laravel\Bridge\ResolvesShadowUser::class),
                     auth: $app->make(AuthFactory::class),
                     session: $app['session.store'],
                     options: [
@@ -169,10 +169,10 @@ final class VenAuthServiceProvider extends ServiceProvider
         // SessionBridge binding above is unchanged. Resolve named bridges via
         // app(SessionBridgeFactory::class)->for('customer').
         $this->app->singleton(
-            \Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory::class,
-            function ($app): \Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory {
+            \Rw3iss\AuthServer\Laravel\Bridge\SessionBridgeFactory::class,
+            function ($app): \Rw3iss\AuthServer\Laravel\Bridge\SessionBridgeFactory {
                 $b = (array) $app['config']->get('vauth.bridge', []);
-                return new \Vendidit\AuthServer\Laravel\Bridge\SessionBridgeFactory(
+                return new \Rw3iss\AuthServer\Laravel\Bridge\SessionBridgeFactory(
                     container: $app,
                     instances: (array) ($b['instances'] ?? []),
                     defaults: $b,
@@ -184,12 +184,12 @@ final class VenAuthServiceProvider extends ServiceProvider
         // (docs/SERVICE_TOKENS.md). Lazy — only resolved when an app
         // actually calls VenService::token() / the Http macro.
         $this->app->singleton(
-            \Vendidit\AuthServer\Laravel\Service\ServiceTokenManager::class,
-            function ($app): \Vendidit\AuthServer\Laravel\Service\ServiceTokenManager {
+            \Rw3iss\AuthServer\Laravel\Service\ServiceTokenManager::class,
+            function ($app): \Rw3iss\AuthServer\Laravel\Service\ServiceTokenManager {
                 $s = (array) $app['config']->get('vauth.service', []);
                 $scopesRaw = (string) ($s['m2m_scopes'] ?? '');
                 $scopes = array_values(array_filter(preg_split('/[\s,]+/', $scopesRaw) ?: []));
-                return new \Vendidit\AuthServer\Laravel\Service\ServiceTokenManager(
+                return new \Rw3iss\AuthServer\Laravel\Service\ServiceTokenManager(
                     client: $app->make(AuthClient::class),
                     cache: Cache::store(($s['token_cache_store'] ?? null) ?: null),
                     clientId: (string) ($s['m2m_client_id'] ?? ''),
@@ -236,8 +236,8 @@ final class VenAuthServiceProvider extends ServiceProvider
                 config: $config,
                 transport: $transport,
                 validator: $validator,
-                session: $app->bound(\Vendidit\AuthServer\Contracts\SessionStore::class)
-                    ? $app->make(\Vendidit\AuthServer\Contracts\SessionStore::class)
+                session: $app->bound(\Rw3iss\AuthServer\Contracts\SessionStore::class)
+                    ? $app->make(\Rw3iss\AuthServer\Contracts\SessionStore::class)
                     : new InMemorySessionStore(),
                 clock: new SystemClock(),
                 logger: $logger,
@@ -252,7 +252,7 @@ final class VenAuthServiceProvider extends ServiceProvider
         ], 'vauth-config');
 
         // Guard + UserProvider
-        Auth::extend('vendidit-jwt', function ($app, $name, array $config) {
+        Auth::extend('rw3iss-jwt', function ($app, $name, array $config) {
             /** @var UserProvider $provider */
             $provider = Auth::createUserProvider($config['provider'] ?? null);
             return new VenJwtGuard(
@@ -262,7 +262,7 @@ final class VenAuthServiceProvider extends ServiceProvider
             );
         });
 
-        Auth::provider('vendidit', function ($app, array $config): UserProvider {
+        Auth::provider('rw3iss', function ($app, array $config): UserProvider {
             $model = $config['model'] ?? null;
             return new VenUserProvider($model);
         });
@@ -275,13 +275,13 @@ final class VenAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('vauth.app', RequireApp::class);
         $router->aliasMiddleware('vauth.org', RequireOrgContext::class);
         $router->aliasMiddleware('vauth.no_imp', RefuseUnderImpersonation::class);
-        $router->aliasMiddleware('vauth.service_only', \Vendidit\AuthServer\Laravel\Middleware\RequireServiceToken::class);
+        $router->aliasMiddleware('vauth.service_only', \Rw3iss\AuthServer\Laravel\Middleware\RequireServiceToken::class);
 
         // Http::withVenServiceToken()->post(…) — outbound m2m sugar.
         if (class_exists(\Illuminate\Support\Facades\Http::class)) {
             \Illuminate\Support\Facades\Http::macro('withVenServiceToken', function () {
                 return \Illuminate\Support\Facades\Http::withToken(
-                    app(\Vendidit\AuthServer\Laravel\Service\ServiceTokenManager::class)->token(),
+                    app(\Rw3iss\AuthServer\Laravel\Service\ServiceTokenManager::class)->token(),
                 );
             });
         }
@@ -300,7 +300,7 @@ final class VenAuthServiceProvider extends ServiceProvider
         // (PKCE state + the established login) is available.
         if ($this->app['config']->get('vauth.bridge.enabled', false)) {
             Route::middleware('web')
-                ->prefix((string) $this->app['config']->get('vauth.bridge.route_prefix', 'auth/vendidit'))
+                ->prefix((string) $this->app['config']->get('vauth.bridge.route_prefix', 'auth/rw3iss'))
                 ->group(__DIR__ . '/../routes/bridge.php');
         }
     }

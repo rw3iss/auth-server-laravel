@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Tests\Feature;
+namespace Rw3iss\AuthServer\Laravel\Tests\Feature;
 
 use Illuminate\Foundation\Auth\User as BaseAuthUser;
 use Illuminate\Support\Facades\Schema;
-use Vendidit\AuthServer\Laravel\Bridge\SessionBridge;
+use Rw3iss\AuthServer\Laravel\Bridge\SessionBridge;
 
 /**
  * SSO bridge (docs/SSO_BRIDGE.md): federated logins against the
@@ -138,11 +138,11 @@ final class SessionBridgeTest extends TestCase
         $this->transport->on('POST', '/auth/sso/exchange', $this->authServerResponse());
 
         // Step 1 — kick off. Controller 302s the browser to the provider.
-        $resp = $this->get('/auth/vendidit/google/redirect?next=/claims');
+        $resp = $this->get('/auth/rw3iss/google/redirect?next=/claims');
         $resp->assertRedirect('https://accounts.google.com/o/oauth2/auth?fake=1');
 
         // Step 2 — provider lands back on the callback.
-        $resp = $this->get('/auth/vendidit/callback?code=prov-code&state=state-1');
+        $resp = $this->get('/auth/rw3iss/callback?code=prov-code&state=state-1');
         $resp->assertRedirect('/claims');
 
         $this->assertTrue(auth('bridge_web')->check());
@@ -151,7 +151,7 @@ final class SessionBridgeTest extends TestCase
 
     public function test_callback_with_unknown_state_fails_closed(): void
     {
-        $resp = $this->get('/auth/vendidit/callback?code=x&state=never-issued');
+        $resp = $this->get('/auth/rw3iss/callback?code=x&state=never-issued');
         $resp->assertRedirect('/login');
         $this->assertFalse(auth('bridge_web')->check());
     }

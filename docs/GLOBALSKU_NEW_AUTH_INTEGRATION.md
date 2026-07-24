@@ -1,7 +1,7 @@
-# GlobalSKU — New Auth Integration (Vendidit auth-server via the Laravel SSO bridge)
+# GlobalSKU — New Auth Integration (Rw3iss auth-server via the Laravel SSO bridge)
 
 **Status:** plan / design. Nothing in the GlobalSKU repo has been changed yet.
-**Goal:** make the Vendidit Go **auth-server** (`new-auth.vendidit.com`) the single
+**Goal:** make the Rw3iss Go **auth-server** (`auth.rw3iss.com`) the single
 authority for authentication, while GlobalSKU **keeps its existing `users` table**
 (and everything hanging off it — roles, billing, affiliate, brand, CRM links) by
 running them as **shadow users** linked to the auth-server identity.
@@ -11,7 +11,7 @@ intended ClaimLeo integration. Read `SSO_BRIDGE.md` first — this doc is the
 GlobalSKU-specific application of it.
 
 > **Reference note.** ClaimLeo does **not** yet have the bridge wired in its
-> repo (no `vendidit/auth-server-laravel` dependency on any branch as of this
+> repo (no `rw3iss/auth-server-laravel` dependency on any branch as of this
 > writing). The authoritative reference is therefore the bridge package itself
 > (`new/auth/auth-server-laravel/`) and `SSO_BRIDGE.md`, not ClaimLeo's code.
 
@@ -65,8 +65,8 @@ No blockers. The ⚠️ items are the work this doc scopes.
 
 ```
                          ┌─────────────────────────────┐
-                         │  Vendidit auth-server (Go)   │  ← AUTHORITY
-                         │  new-auth.vendidit.com        │
+                         │  Rw3iss auth-server (Go)   │  ← AUTHORITY
+                         │  auth.rw3iss.com        │
                          │  • credentials, 2FA, lockouts │
                          │  • social (Google/Apple/…)    │
                          │  • user pools / namespaces    │
@@ -115,7 +115,7 @@ service-to-service auth and does not, by itself, move token APIs. Phase it:
   Google/Apple SSO through the auth-server. Existing users adopted by email.
 - **Phase 2 — Sanctum API + native-app OAuth.** Today these use GlobalSKU's
   Socialite + `auth_bridge_tokens` + `CrossDomainAuthController`. Migrate to the
-  auth-server's token flow (`vendidit-jwt` guard for APIs; auth-server SSO for
+  auth-server's token flow (`rw3iss-jwt` guard for APIs; auth-server SSO for
   native). Keep `auth_bridge_tokens` until native clients are updated.
 - **Phase 3 — retire GlobalSKU-local credentials.** Turn off local password
   reset + local Socialite once all users are federated.
@@ -132,20 +132,20 @@ Each phase is independently shippable. Ship Phase 0+1 first.
 ### 5.1 Composer
 
 ```bash
-composer require vendidit/auth-server-laravel
+composer require rw3iss/auth-server-laravel
 ```
 
 The package auto-registers `VenAuthServiceProvider` (Laravel package discovery).
-It depends on `vendidit/auth-server-php`. Both are currently `@dev` / path repos
+It depends on `rw3iss/auth-server-php`. Both are currently `@dev` / path repos
 in this workspace — GlobalSKU's `composer.json` will need a VCS/path repository
 entry pointing at the published packages (GitHub Packages or a tagged release)
-the same way other `vendidit/*` deps (`vendidit/tracker`,
-`vendidit/laravel-twenty-crm`) are resolved.
+the same way other `rw3iss/*` deps (`rw3iss/tracker`,
+`rw3iss/laravel-twenty-crm`) are resolved.
 
 ### 5.2 Environment
 
 ```env
-AUTH_SERVER_URL=https://new-auth.vendidit.com
+AUTH_SERVER_URL=https://auth.rw3iss.com
 AUTH_APP_CODE=globalsku
 JWT_ACCESS_SECRET=<shared HS256 secret, ≥32 chars — identical to auth-server>
 JWT_ISSUER=ven-auth
@@ -184,7 +184,7 @@ class from §5.5:
     'resolver'      => App\Auth\GlobalSkuShadowResolver::class,   // ← custom
     'id_column'     => 'ven_user_id',
     'create_missing'=> true,
-    'route_prefix'  => 'auth/vendidit',
+    'route_prefix'  => 'auth/rw3iss',
     'redirect_after_login' => env('AUTH_BRIDGE_REDIRECT', '/getting-started'),
 ],
 ```
@@ -207,7 +207,7 @@ principal; they don't replace Spatie — see §8):
 
 ```php
 // app/Models/User.php
-use Vendidit\AuthServer\Laravel\Concerns\HasVenAuth;
+use Rw3iss\AuthServer\Laravel\Concerns\HasVenAuth;
 
 class User extends Authenticatable implements FilamentUser
 {
@@ -229,9 +229,9 @@ use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Vendidit\AuthServer\Domain\UserPrincipal;
-use Vendidit\AuthServer\Laravel\Bridge\ResolvesShadowUser;
-use Vendidit\AuthServer\Laravel\Bridge\ShadowUserDenied;
+use Rw3iss\AuthServer\Domain\UserPrincipal;
+use Rw3iss\AuthServer\Laravel\Bridge\ResolvesShadowUser;
+use Rw3iss\AuthServer\Laravel\Bridge\ShadowUserDenied;
 
 final class GlobalSkuShadowResolver implements ResolvesShadowUser
 {
@@ -310,9 +310,9 @@ class VenLogin extends \Filament\Pages\Auth\Login
     {
         $data = $this->form->getState();
         try {
-            $user = app(\Vendidit\AuthServer\Laravel\Bridge\SessionBridge::class)
+            $user = app(\Rw3iss\AuthServer\Laravel\Bridge\SessionBridge::class)
                 ->loginWithPassword($data['email'], $data['password'], $data['remember'] ?? false);
-        } catch (\Vendidit\AuthServer\Exceptions\InvalidCredentialsException) {
+        } catch (\Rw3iss\AuthServer\Exceptions\InvalidCredentialsException) {
             $this->throwFailureValidationException();
         }
         if ($user === null) {            // requires_2fa
@@ -341,8 +341,8 @@ downstream is unchanged.
 ```
 
 Only render providers the auth-server has enabled (§6.3). The bridge auto-mounts
-`GET /auth/vendidit/{provider}/redirect`, `GET /auth/vendidit/callback`,
-`POST /auth/vendidit/logout` under the `web` group.
+`GET /auth/rw3iss/{provider}/redirect`, `GET /auth/rw3iss/callback`,
+`POST /auth/rw3iss/logout` under the `web` group.
 
 ### 5.8 Disable local credential surfaces (Phase 3, after cutover)
 
@@ -361,7 +361,7 @@ simply fails for them).
 POST /api/v1/admin/apps        // system_admin
 {
   "code": "globalsku",
-  "allowed_redirect_urls": ["https://globalsku.com/auth/vendidit/callback"],
+  "allowed_redirect_urls": ["https://globalsku.com/auth/rw3iss/callback"],
   "auto_grant_on_signup": true,
   "registration_namespace": "globalsku",
   "read_namespaces": ["default", "globalsku"],   // + "claimleo"/"wristleo" if shared identity is desired
@@ -373,7 +373,7 @@ POST /api/v1/admin/apps        // system_admin
 **Namespace decision (see `auth-server/docs/USER_POOLS.md`):** if GlobalSKU
 users should be a distinct identity pool, write new registrants to `globalsku`
 and read from `["default","globalsku"]`. If GlobalSKU should share one identity
-with other Vendidit apps (so `alice@x.com` is the same person everywhere), use
+with other Rw3iss apps (so `alice@x.com` is the same person everywhere), use
 `default` for both. **This choice drives the migration in §6.2** — pick before
 importing.
 
@@ -512,7 +512,7 @@ Verify on staging:
 - [ ] `auth()->user()->hasRole(...)` (Spatie) and Filament policies still pass.
 - [ ] Sanctum API + native-app login untouched and working.
 
-**Phase 2:** migrate Sanctum API to `vendidit-jwt`; native OAuth to auth-server.
+**Phase 2:** migrate Sanctum API to `rw3iss-jwt`; native OAuth to auth-server.
 **Phase 3:** disable local password reset + local Google/Apple Socialite.
 
 ---

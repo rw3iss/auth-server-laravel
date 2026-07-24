@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Vendidit\AuthServer\Laravel\Service;
+namespace Rw3iss\AuthServer\Laravel\Service;
 
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Vendidit\AuthServer\AuthClient;
-use Vendidit\AuthServer\Exceptions\VenAuthException;
+use Rw3iss\AuthServer\AuthClient;
+use Rw3iss\AuthServer\Exceptions\VenAuthException;
 
 /**
  * Mint + cache machine-to-machine (service) access tokens for OUTBOUND
- * calls to other Vendidit services — the Laravel mirror of the Nest
+ * calls to other Rw3iss services — the Laravel mirror of the Nest
  * adapter's ServiceAuthClient.
  *
  * Backed by the auth-server's OAuth2 client_credentials grant
