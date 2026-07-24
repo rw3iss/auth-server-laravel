@@ -80,7 +80,7 @@ final class SessionBridgeTest extends TestCase
                 'token_type' => 'bearer',
                 'expires_in' => 900,
             ],
-            'roles' => ['seller'],
+            'roles' => ['org_manager'],
             'permissions' => [],
         ];
     }

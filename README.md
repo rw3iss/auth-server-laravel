@@ -20,7 +20,7 @@ php artisan vendor:publish --tag=vauth-config
 ```env
 AUTH_SERVER_URL=https://auth.rw3iss.com
 JWT_ACCESS_SECRET=<shared with auth-server>
-AUTH_APP_CODE=marketplace-buyer
+AUTH_APP_CODE=marketplace-app
 ```
 
 `config/auth.php`:
@@ -55,7 +55,7 @@ The 80% case in <30 lines.
 // routes/api.php
 Route::middleware('vauth')->group(function () {
     Route::get('/me', fn () => auth()->user());
-    Route::middleware('vauth.role:seller')->group(function () {
+    Route::middleware('vauth.role:org_manager')->group(function () {
         Route::post('/auctions', [AuctionController::class, 'store']);
     });
     Route::middleware('vauth.permission:orders:create')->group(function () {
@@ -89,7 +89,7 @@ $user->orgId();
 | `vauth` | 401 if no valid token. |
 | `vauth.role:a,b` | 403 unless any of the listed roles is on the token. `system_admin` bypasses. |
 | `vauth.permission:orders:create` | 403 unless permission is on the token. `system_admin` bypasses. |
-| `vauth.app:marketplace-seller` | 403 unless the token's `app_code` matches. |
+| `vauth.app:marketplace-app` | 403 unless the token's `app_code` matches. |
 | `vauth.org:{orgId}` | 403 unless the token is scoped to the org targeted by the route. |
 | `vauth.no_imp` | 403 if the actor is impersonating. Use on destructive ops. |
 
@@ -110,9 +110,9 @@ Error envelope matches the auth-server's `WriteAPIError` shape:
     <a href="{{ route('vauth.login') }}">Log in</a>
 @endvguest
 
-@vrole('seller', 'org_admin')  ... @endvrole
+@vrole('org_manager', 'org_admin')  ... @endvrole
 @vperm('orders:create')        ... @endvperm
-@vapp('marketplace-seller')    ... @endvapp
+@vapp('marketplace-app')    ... @endvapp
 @vimpersonating
     <div class="banner">Acting as {{ auth()->user()->principal->email }}</div>
 @endvimpersonating
@@ -211,7 +211,7 @@ HTTP request → VenJwtGuard::user()
 
 ### Why the principal lives on the AuthClient
 
-Laravel's `auth()->user()` returns an `Authenticatable` — could be your Eloquent model. Roles + permissions come from the JWT, not the DB. The `HasVenAuth` trait reads them from the request-scoped principal on the AuthClient. That keeps your schema untouched and gives you `$user->hasRole('seller')` everywhere without an extra column.
+Laravel's `auth()->user()` returns an `Authenticatable` — could be your Eloquent model. Roles + permissions come from the JWT, not the DB. The `HasVenAuth` trait reads them from the request-scoped principal on the AuthClient. That keeps your schema untouched and gives you `$user->hasRole('org_manager')` everywhere without an extra column.
 
 ### Refresh + retry
 

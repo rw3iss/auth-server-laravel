@@ -16,7 +16,7 @@ use Rw3iss\AuthServer\Domain\UserPrincipal;
  *       use HasVenAuth;
  *   }
  *
- *   auth()->user()->hasRole('seller')   // ← reads from JWT, not DB
+ *   auth()->user()->hasRole('org_manager')   // ← reads from JWT, not DB
  */
 trait HasVenAuth
 {

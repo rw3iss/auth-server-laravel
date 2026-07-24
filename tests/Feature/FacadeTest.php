@@ -19,7 +19,7 @@ final class FacadeTest extends TestCase
                 'expires_in' => 900,
                 'expires_at' => '2030-01-01T00:00:00Z',
             ],
-            'roles' => ['seller'],
+            'roles' => ['org_manager'],
             'permissions' => [],
         ]);
 

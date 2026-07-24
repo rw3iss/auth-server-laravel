@@ -91,7 +91,7 @@ abstract class TestCase extends Orchestra
             'sub' => 'user-feat',
             'uid' => 'user-feat',
             'email' => 'feat@example.com',
-            'roles' => ['seller'],
+            'roles' => ['org_manager'],
             'permissions' => ['orders:create'],
             'token_type' => 'access',
             'app_code' => 'test-app',

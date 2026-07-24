@@ -16,7 +16,7 @@ final class GuardTest extends TestCase
             return [
                 'id' => $user?->getAuthIdentifier(),
                 'is_ven_user' => $user instanceof VenAuthUser,
-                'has_seller_role' => $user instanceof VenAuthUser && $user->hasRole('seller'),
+                'has_org_manager_role' => $user instanceof VenAuthUser && $user->hasRole('org_manager'),
             ];
         });
 
@@ -26,7 +26,7 @@ final class GuardTest extends TestCase
         $resp->assertJson([
             'id' => 'user-feat',
             'is_ven_user' => true,
-            'has_seller_role' => true,
+            'has_org_manager_role' => true,
         ]);
     }
 
@@ -49,7 +49,7 @@ final class GuardTest extends TestCase
 
     public function test_role_middleware_allows_matching_role(): void
     {
-        Route::middleware(['vauth', 'vauth.role:seller'])->get('/sell', fn () => ['ok' => true]);
+        Route::middleware(['vauth', 'vauth.role:org_manager'])->get('/sell', fn () => ['ok' => true]);
 
         $jwt = $this->makeAccessToken();
         $resp = $this->withHeaders(['Authorization' => 'Bearer ' . $jwt])->getJson('/sell');
@@ -60,7 +60,7 @@ final class GuardTest extends TestCase
     {
         Route::middleware(['vauth', 'vauth.role:org_admin'])->get('/admin', fn () => ['ok' => true]);
 
-        $jwt = $this->makeAccessToken(); // role = seller
+        $jwt = $this->makeAccessToken(); // role = org_manager
         $resp = $this->withHeaders(['Authorization' => 'Bearer ' . $jwt])->getJson('/admin');
         $resp->assertStatus(403);
         $resp->assertJsonPath('code', 'FORBIDDEN');
@@ -95,12 +95,12 @@ final class GuardTest extends TestCase
 
     public function test_app_middleware_enforces_app_code(): void
     {
-        Route::middleware(['vauth', 'vauth.app:marketplace-seller'])->get('/seller', fn () => ['ok' => true]);
+        Route::middleware(['vauth', 'vauth.app:marketplace-app'])->get('/scoped', fn () => ['ok' => true]);
 
-        $jwt = $this->makeAccessToken(['app_code' => 'marketplace-buyer']);
-        $resp = $this->withHeaders(['Authorization' => 'Bearer ' . $jwt])->getJson('/seller');
+        $jwt = $this->makeAccessToken(['app_code' => 'other-app']);
+        $resp = $this->withHeaders(['Authorization' => 'Bearer ' . $jwt])->getJson('/scoped');
         $resp->assertStatus(403);
-        $resp->assertJsonPath('details.required_app', 'marketplace-seller');
+        $resp->assertJsonPath('details.required_app', 'marketplace-app');
     }
 
     public function test_no_imp_middleware_blocks_impersonation(): void
